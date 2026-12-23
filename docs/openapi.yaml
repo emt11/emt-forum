@@ -1,0 +1,1744 @@
+openapi: 3.0.3
+info:
+  title: EMT Forum API
+  version: 1.0.0
+servers:
+  - url: /api
+paths:
+  /health:
+    get:
+      summary: 检查数据库与缓存
+      security: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /me:
+    get:
+      summary: 查看当前会话
+      security: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    patch:
+      summary: 修改资料
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - displayName
+                - avatar
+                - bio
+              properties:
+                displayName:
+                  type: string
+                avatar:
+                  type: string
+                bio:
+                  type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /login:
+    post:
+      summary: 登录
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthInput'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Auth'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /register:
+    post:
+      summary: 注册并签发恢复码
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthInput'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Auth'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /recover:
+    post:
+      summary: 使用一次性恢复码重设密码
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthInput'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Auth'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /logout:
+    post:
+      summary: 退出登录
+      security: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /me/settings:
+    put:
+      summary: 保存用户偏好
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /me/password:
+    post:
+      summary: 修改密码并更新恢复码
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - old
+                - password
+              properties:
+                old:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Auth'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /users/{id}:
+    get:
+      summary: 查看用户
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /people:
+    get:
+      summary: 搜索、关注或屏蔽列表
+      security: []
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: scope
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /categories:
+    get:
+      summary: 分区与公开帖数量
+      security: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /home:
+    get:
+      summary: 创作中心与热门讨论
+      security: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Home'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /posts:
+    get:
+      summary: 搜索和筛选帖子，列表不加载正文
+      security: []
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: scope
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: author
+          in: query
+          schema:
+            type: integer
+            format: int64
+        - name: tag
+          in: query
+          schema:
+            type: string
+        - name: sort
+          in: query
+          schema:
+            type: string
+        - name: folder
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            format: int64
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            format: int64
+        - name: days
+          in: query
+          schema:
+            type: integer
+            format: int64
+        - name: hasImages
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: 新建帖子
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Save'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /posts/{id}:
+    get:
+      summary: 阅读完整文章
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      summary: 按 revision 更新，冲突返回 409
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Save'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: 删除帖子
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /posts/{id}/view:
+    post:
+      summary: 记入浏览历史
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /posts/{id}/versions:
+    get:
+      summary: 历史列表或指定版本
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: revision
+          in: query
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: array
+                    items:
+                      $ref: '#/components/schemas/PostVersion'
+                  - $ref: '#/components/schemas/PostVersion'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /posts/{id}/comments:
+    get:
+      summary: 读取评论
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Comment'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: 发表评论或回复
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - body
+              properties:
+                body:
+                  type: string
+                parentId:
+                  type: integer
+                  format: int64
+                image:
+                  type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /comments/{id}:
+    delete:
+      summary: 删除评论
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /actions/{kind}/{id}:
+    put:
+      summary: 设置 like、cheer、bookmark、follow、block 或清除 history
+      security:
+        - session: []
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - active
+              properties:
+                active:
+                  type: boolean
+                folder:
+                  type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /notifications:
+    get:
+      summary: 站内消息
+      security:
+        - session: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notification'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /notifications/read:
+    post:
+      summary: 全部已读
+      security:
+        - session: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /media:
+    get:
+      summary: 我的附件或背景
+      security:
+        - session: []
+      parameters:
+        - name: kind
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Media'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: 上传图片或背景
+      security:
+        - session: []
+      parameters:
+        - name: kind
+          in: query
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Media'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /media/{id}:
+    get:
+      summary: 按文章权限读取附件，meta=1 时返回元数据
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: preview
+          in: query
+          schema:
+            type: string
+        - name: meta
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Media'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: 删除未使用的媒体
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /import:
+    post:
+      summary: 导入单篇 Markdown 与图片，或 ZIP
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - files
+              properties:
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Imported'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /posts/{id}/download:
+    get:
+      summary: 下载文章及图片，format=md 时仅下载源文
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: format
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /export:
+    post:
+      summary: 下载未发布的文档
+      security:
+        - session: []
+      parameters:
+        - name: format
+          in: query
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Document'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /reports:
+    post:
+      summary: 提交举报
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - postId
+                - reason
+              properties:
+                postId:
+                  type: integer
+                  format: int64
+                commentId:
+                  type: integer
+                  format: int64
+                reason:
+                  type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin:
+    get:
+      summary: 管理面板
+      security:
+        - session: []
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Admin'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/posts/{id}:
+    put:
+      summary: 置顶与加精
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - pinned
+                - featured
+              properties:
+                pinned:
+                  type: boolean
+                featured:
+                  type: boolean
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/users/{id}:
+    put:
+      summary: 停用或启用账号
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - banned
+              properties:
+                banned:
+                  type: boolean
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/reports/{id}:
+    put:
+      summary: 完成举报处理
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /admin/categories/{slug}:
+    put:
+      summary: 新增或修改分区
+      security:
+        - session: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Category'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: 移除空分区
+      security:
+        - session: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: emt_session
+  schemas:
+    User:
+      type: object
+      required:
+        - id
+        - username
+        - displayName
+        - avatar
+        - bio
+        - role
+        - banned
+        - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+        username:
+          type: string
+        displayName:
+          type: string
+        avatar:
+          type: string
+        bio:
+          type: string
+        role:
+          type: string
+          enum:
+            - member
+            - admin
+            - demo
+        banned:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    Category:
+      type: object
+      required:
+        - slug
+        - name
+        - description
+        - color
+        - position
+        - adminOnly
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        color:
+          type: string
+        position:
+          type: integer
+          format: int64
+        adminOnly:
+          type: boolean
+        count:
+          type: integer
+          format: int64
+    Attachment:
+      type: object
+      required:
+        - id
+        - path
+        - mime
+        - size
+      properties:
+        id:
+          type: string
+        path:
+          type: string
+        mime:
+          type: string
+        size:
+          type: integer
+          format: int64
+    Media:
+      type: object
+      required:
+        - id
+        - name
+        - size
+        - mime
+        - kind
+        - state
+        - preview
+        - createdAt
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        size:
+          type: integer
+          format: int64
+        mime:
+          type: string
+        kind:
+          type: string
+          enum:
+            - image
+            - background
+        state:
+          type: string
+          enum:
+            - ready
+            - processing
+            - failed
+        preview:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    Game:
+      type: object
+      required:
+        - name
+        - status
+        - score
+        - hours
+      properties:
+        name:
+          type: string
+        status:
+          type: string
+          enum:
+            - 想玩
+            - 游玩中
+            - 已通关
+            - 搁置
+        score:
+          type: number
+        hours:
+          type: number
+        story:
+          type: number
+        music:
+          type: number
+        art:
+          type: number
+        play:
+          type: number
+    Document:
+      type: object
+      required:
+        - title
+        - summary
+        - content
+        - category
+        - folder
+        - tags
+        - status
+        - attachments
+      properties:
+        title:
+          type: string
+        summary:
+          type: string
+        content:
+          type: string
+        category:
+          type: string
+        folder:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum:
+            - public
+            - draft
+            - private
+            - shared
+        readers:
+          type: array
+          items:
+            type: string
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attachment'
+        game:
+          $ref: '#/components/schemas/Game'
+    Save:
+      type: object
+      required:
+        - title
+        - summary
+        - content
+        - category
+        - folder
+        - tags
+        - status
+        - attachments
+      properties:
+        title:
+          type: string
+        summary:
+          type: string
+        content:
+          type: string
+        category:
+          type: string
+        folder:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum:
+            - public
+            - draft
+            - private
+            - shared
+        readers:
+          type: array
+          items:
+            type: string
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attachment'
+        game:
+          $ref: '#/components/schemas/Game'
+        revision:
+          type: integer
+          format: int64
+    Post:
+      type: object
+      required:
+        - title
+        - summary
+        - content
+        - category
+        - folder
+        - tags
+        - status
+        - attachments
+        - id
+        - authorId
+        - author
+        - createdAt
+        - updatedAt
+        - views
+        - pinned
+        - featured
+        - revision
+        - likes
+        - replies
+        - bookmarks
+        - liked
+        - bookmarked
+        - following
+      properties:
+        title:
+          type: string
+        summary:
+          type: string
+        content:
+          type: string
+        category:
+          type: string
+        folder:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum:
+            - public
+            - draft
+            - private
+            - shared
+        readers:
+          type: array
+          items:
+            type: string
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attachment'
+        game:
+          $ref: '#/components/schemas/Game'
+        id:
+          type: integer
+          format: int64
+        authorId:
+          type: integer
+          format: int64
+        author:
+          $ref: '#/components/schemas/User'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        publishedAt:
+          type: string
+          format: date-time
+        views:
+          type: integer
+          format: int64
+        pinned:
+          type: boolean
+        featured:
+          type: boolean
+        revision:
+          type: integer
+          format: int64
+        likes:
+          type: integer
+          format: int64
+        replies:
+          type: integer
+          format: int64
+        bookmarks:
+          type: integer
+          format: int64
+        liked:
+          type: boolean
+        bookmarked:
+          type: boolean
+        following:
+          type: boolean
+    Page:
+      type: object
+      required:
+        - items
+        - total
+        - page
+        - limit
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Post'
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int64
+        limit:
+          type: integer
+          format: int64
+    PostVersion:
+      type: object
+      required:
+        - postId
+        - revision
+        - createdAt
+        - snapshot
+      properties:
+        postId:
+          type: integer
+          format: int64
+        revision:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+        snapshot:
+          $ref: '#/components/schemas/Document'
+    Comment:
+      type: object
+      required:
+        - id
+        - postId
+        - authorId
+        - author
+        - body
+        - deleted
+        - createdAt
+        - likes
+        - liked
+      properties:
+        id:
+          type: integer
+          format: int64
+        postId:
+          type: integer
+          format: int64
+        authorId:
+          type: integer
+          format: int64
+        author:
+          $ref: '#/components/schemas/User'
+        body:
+          type: string
+        image:
+          type: string
+        parentId:
+          type: integer
+          format: int64
+        deleted:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        likes:
+          type: integer
+          format: int64
+        liked:
+          type: boolean
+    Notification:
+      type: object
+      required:
+        - id
+        - actorId
+        - actor
+        - seen
+        - message
+        - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+        actorId:
+          type: integer
+          format: int64
+        actor:
+          $ref: '#/components/schemas/User'
+        postId:
+          type: integer
+          format: int64
+        seen:
+          type: boolean
+        message:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    Topic:
+      type: object
+      required:
+        - id
+        - title
+        - count
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        count:
+          type: integer
+          format: int64
+    Home:
+      type: object
+      required:
+        - drafts
+        - trending
+      properties:
+        drafts:
+          type: integer
+          format: int64
+        last:
+          $ref: '#/components/schemas/Topic'
+        trending:
+          type: array
+          items:
+            $ref: '#/components/schemas/Topic'
+    AuthInput:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+        code:
+          type: string
+    Auth:
+      type: object
+      required:
+        - user
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        settings:
+          type: object
+          additionalProperties: true
+        recoveryCode:
+          type: string
+    Me:
+      type: object
+      required:
+        - user
+        - unread
+      properties:
+        user:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/User'
+        unread:
+          type: integer
+          format: int64
+        settings:
+          type: object
+          additionalProperties: true
+    Profile:
+      type: object
+      required:
+        - user
+        - blocked
+        - following
+        - followers
+        - posts
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        blocked:
+          type: boolean
+        following:
+          type: boolean
+        followers:
+          type: integer
+          format: int64
+        posts:
+          type: integer
+          format: int64
+    Report:
+      type: object
+      required:
+        - id
+        - reporterId
+        - postId
+        - reason
+        - resolved
+        - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+        reporterId:
+          type: integer
+          format: int64
+        postId:
+          type: integer
+          format: int64
+        commentId:
+          type: integer
+          nullable: true
+        reason:
+          type: string
+        resolved:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    Admin:
+      type: object
+      required:
+        - reports
+        - users
+      properties:
+        reports:
+          type: array
+          items:
+            $ref: '#/components/schemas/Report'
+        users:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+    Imported:
+      type: object
+      required:
+        - attachments
+        - missing
+        - title
+        - content
+      properties:
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attachment'
+        missing:
+          type: array
+          items:
+            type: string
+        title:
+          type: string
+        content:
+          type: string
+    OK:
+      type: object
+      required:
+        - ok
+      properties:
+        ok:
+          type: boolean
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string

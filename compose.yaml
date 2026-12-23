@@ -1,0 +1,95 @@
+name: emt-forum
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  image: emt-forum-api:local
+  restart: unless-stopped
+  environment:
+    DATABASE_URL: postgres://emt:${POSTGRES_PASSWORD:?run ./scripts/up.sh first}@db:5432/emt?sslmode=disable
+    LISTEN_ADDR: :8080
+    REDIS_ADDR: cache:6379
+    ASSET_DIR: /app/art
+    UPLOAD_DIR: /data
+    SEED_DEMO: ${SEED_DEMO:-true}
+    COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    S3_ENDPOINT: ${S3_ENDPOINT:-}
+    S3_BUCKET: ${S3_BUCKET:-}
+    S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+    S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+    S3_SECURE: ${S3_SECURE:-true}
+    REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+  volumes:
+    - files:/data
+  depends_on:
+    db: {condition: service_healthy}
+    cache: {condition: service_healthy}
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: emt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./scripts/up.sh first}
+      POSTGRES_DB: emt
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U emt -d emt"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  cache:
+    image: redis:7-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-}
+    command: [sh, -c, 'exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"']
+    restart: unless-stopped
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 4s
+      timeout: 3s
+      retries: 15
+  api:
+    <<: *backend
+    command: ["/app/server"]
+    healthcheck:
+      test: ["CMD", "/app/server", "health"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  worker:
+    <<: *backend
+    command: ["/app/worker"]
+    depends_on:
+      api: {condition: service_healthy}
+  web:
+    build: ./frontend
+    environment:
+      NUXT_API_INTERNAL: http://api:8080
+      NITRO_HOST: 0.0.0.0
+    restart: unless-stopped
+    depends_on:
+      api: {condition: service_healthy}
+  gateway:
+    image: caddy:2-alpine
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    restart: unless-stopped
+    depends_on: [web, api]
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${HTTP_PORT:-3188}:80"
+      - "${BIND_ADDR:-127.0.0.1}:${HTTPS_PORT:-3443}:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+volumes:
+  postgres:
+  files:
+  redis:
+  caddy_data:
+  caddy_config:

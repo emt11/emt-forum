@@ -1,0 +1,12 @@
+**
+!backend/
+!backend/**
+backend/bin/
+backend/data/
+backend/.env
+!frontend/
+!frontend/public/
+!frontend/public/art/
+!frontend/public/art/*.webp
+!docs/
+!docs/openapi.yaml

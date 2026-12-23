@@ -2,7 +2,13 @@ import MarkdownIt, { type Env, type Token } from 'markdown-it'
 import { katex } from '@mdit/plugin-katex'
 import type { Attachment } from '../types/forum'
 
-export type Heading = { id: string; title: string; level: number; spoiler: boolean }
+export type Heading = {
+  id: string
+  title: string
+  level: number
+  spoiler: boolean
+  chapters?: { title: string; href: string }[]
+}
 export type Rendered = { html: string; toc: Heading[]; missing: string[] }
 interface RenderState extends Env {
   toc: Heading[]
@@ -58,6 +64,40 @@ md.block.ruler.before(
   { alt: ['paragraph', 'reference', 'blockquote', 'list'] },
 )
 
+// Course indexes often have a heading followed by a list of other posts.
+// Recognize only a flat list of plain, local post links. Keep these separate
+// from headings so section IDs and scroll tracking never depend on the list.
+function chapterList(tokens: Token[], start: number): Heading['chapters'] {
+  const list = tokens[start]
+  if (!list || list.level !== 0 || !['bullet_list_open', 'ordered_list_open'].includes(list.type)) return
+  const chapters: NonNullable<Heading['chapters']> = []
+  for (let i = start + 1; i < tokens.length; i += 5) {
+    const item = tokens[i]!
+    if (item.level === 0 && item.tag === list.tag && item.nesting === -1)
+      return chapters.length ? chapters : undefined
+    if (
+      item.type !== 'list_item_open' ||
+      tokens[i + 1]?.type !== 'paragraph_open' ||
+      tokens[i + 2]?.type !== 'inline' ||
+      tokens[i + 3]?.type !== 'paragraph_close' ||
+      tokens[i + 4]?.type !== 'list_item_close'
+    )
+      return
+    const parts = tokens[i + 2]!.children
+    if (
+      parts?.length !== 3 ||
+      parts[0]?.type !== 'link_open' ||
+      parts[1]?.type !== 'text' ||
+      parts[2]?.type !== 'link_close'
+    )
+      return
+    const href = parts[0].attrGet('href')
+    const title = parts[1].content.trim()
+    if (typeof href !== 'string' || !/^\/post\/[1-9]\d*$/.test(href) || !title) return
+    chapters.push({ title, href })
+  }
+}
+
 md.core.ruler.after('inline', 'outline', state => {
   const env = state.env as RenderState
   let inside = false
@@ -68,7 +108,12 @@ md.core.ruler.after('inline', 'outline', state => {
       const title = spoiler ? token.info : plain(tokens[i + 1]?.children || []) || '未命名章节'
       const id = 'section-' + (env.toc.length + 1)
       token.attrSet('id', id)
-      env.toc.push({ id, title, spoiler, level: spoiler ? 2 : Number(token.tag[1]) })
+      const heading: Heading = { id, title, spoiler, level: spoiler ? 2 : Number(token.tag[1]) }
+      if (!spoiler && token.level === 0) {
+        const chapters = chapterList(tokens, i + 3)
+        if (chapters) heading.chapters = chapters
+      }
+      env.toc.push(heading)
       if (spoiler) inside = true
     }
     if (

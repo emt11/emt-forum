@@ -16,7 +16,13 @@ export function outlineRows(headings: Heading[]) {
     while (stack.length && stack.at(-1)!.level >= heading.level) stack.pop()
     const ancestors = stack.map(item => item.id)
     stack.push(heading)
-    return { ...heading, ancestors, branch: (headings[i + 1]?.level ?? 0) > heading.level }
+    const hasSubheadings = (headings[i + 1]?.level ?? 0) > heading.level
+    return {
+      ...heading,
+      ancestors,
+      branch: hasSubheadings || Boolean(heading.chapters?.length),
+      folded: !hasSubheadings && Boolean(heading.chapters?.length),
+    }
   })
 }
 

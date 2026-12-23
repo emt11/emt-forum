@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronRight, ChevronsDownUp, ChevronsUpDown, EyeOff, List } from '@lucide/vue'
+import { ChevronRight, ChevronsDownUp, ChevronsUpDown, EyeOff, FileText, List } from '@lucide/vue'
 import type { Heading } from '~/utils/markdown'
 import { outlineRows } from '~/utils/navigation'
 
@@ -8,7 +8,8 @@ const emit = defineEmits<{ jump: [id: string] }>()
 const nav = ref<HTMLElement>()
 const rows = computed(() => outlineRows(props.toc))
 const branches = computed(() => rows.value.filter(row => row.branch))
-const closed = ref(new Set<string>())
+const initialFolds = () => new Set(rows.value.filter(row => row.folded).map(row => row.id))
+const closed = ref(initialFolds())
 const allClosed = computed(() =>
   branches.value.every(row => row.ancestors.length || closed.value.has(row.id)),
 )
@@ -26,7 +27,9 @@ function toggleAll() {
 }
 watch(
   () => props.toc,
-  () => closed.value.clear(),
+  () => {
+    closed.value = initialFolds()
+  },
 )
 function reveal() {
   const el = nav.value
@@ -56,34 +59,46 @@ onMounted(reveal)
       </button>
     </div>
     <nav v-if="toc.length" ref="nav" class="toc" aria-label="文章章节">
-      <div
-        v-for="h in visible"
-        :key="h.id"
-        class="row"
-        :class="{ current: current === h.id, child: h.ancestors.length > 0 }"
-        :style="{ '--depth': h.ancestors.length }"
-      >
-        <button
-          v-if="h.branch"
-          type="button"
-          class="twisty"
-          :aria-expanded="!closed.has(h.id)"
-          :aria-label="(closed.has(h.id) ? '展开' : '折叠') + ' ' + h.title"
-          @click="toggle(h.id)"
+      <template v-for="h in visible" :key="h.id">
+        <div
+          class="row"
+          :class="{ current: current === h.id, child: h.ancestors.length > 0 }"
+          :style="{ '--depth': h.ancestors.length }"
         >
-          <ChevronRight :size="15" />
-        </button>
-        <span v-else-if="branches.length" class="spacer" />
-        <button
-          type="button"
-          class="jump"
-          :title="h.title"
-          :aria-current="current === h.id ? 'location' : undefined"
-          @click="emit('jump', h.id)"
-        >
-          <span>{{ h.title }}</span><EyeOff v-if="h.spoiler" :size="15" />
-        </button>
-      </div>
+          <button
+            v-if="h.branch"
+            type="button"
+            class="twisty"
+            :aria-expanded="!closed.has(h.id)"
+            :aria-label="(closed.has(h.id) ? '展开' : '折叠') + ' ' + h.title"
+            @click="toggle(h.id)"
+          >
+            <ChevronRight :size="15" />
+          </button>
+          <span v-else-if="branches.length" class="spacer" />
+          <button
+            type="button"
+            class="jump"
+            :title="h.title"
+            :aria-current="current === h.id ? 'location' : undefined"
+            @click="emit('jump', h.id)"
+          >
+            <span>{{ h.title }}</span><EyeOff v-if="h.spoiler" :size="15" />
+          </button>
+        </div>
+        <template v-if="h.chapters && !closed.has(h.id)">
+          <div
+            v-for="(chapter, i) in h.chapters"
+            :key="i"
+            class="row child"
+            :style="{ '--depth': h.ancestors.length + 1 }"
+          >
+            <NuxtLink class="jump chapter" :to="chapter.href" no-prefetch>
+              <FileText :size="13" /><span>{{ chapter.title }}</span>
+            </NuxtLink>
+          </div>
+        </template>
+      </template>
     </nav>
     <p v-else class="hint">这篇文章没有小标题</p>
   </div>
@@ -164,6 +179,12 @@ h2 {
   min-height: 34px;
   font-size: 14px;
   padding-block: 5px;
+}
+.chapter {
+  gap: 9px;
+}
+.chapter svg {
+  flex: none;
 }
 .twisty,
 .spacer {

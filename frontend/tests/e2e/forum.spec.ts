@@ -618,3 +618,37 @@ test('the mobile catalog folds, combines tag and image filters and supports back
   await expect(page.locator('.selected-tag')).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })
+
+test('course outline groups link straight to other notes on desktop and mobile', async ({ page }) => {
+  await user(page.request)
+  const create = async (title: string, content: string) => {
+    const res = await page.request.post('/api/posts', {
+      data: { title, content, category: 'notes', status: 'public' },
+    })
+    expect(res.ok()).toBeTruthy()
+    return (await res.json()).id as number
+  }
+  const chapter = await create(unique(), '## 内容\n\n笔记')
+  const index = await create(
+    unique(),
+    '## 光栅化与着色\n\n- [04　光栅化](/post/' + chapter + ')\n\n## 参考\n\n- [外部](https://example.org/)',
+  )
+  const nav = page.getByRole('navigation', { name: '文章章节' })
+  const entry = nav.getByRole('link', { name: '04　光栅化' })
+  await page.goto('/post/' + index)
+  await loaded(page)
+  await expect(nav.getByRole('link')).toHaveCount(0)
+  await button(page, '展开 光栅化与着色').click()
+  await expect(entry).toHaveAttribute('href', '/post/' + chapter)
+  await expect(nav.getByRole('link')).toHaveCount(1)
+  await button(page, '全部折叠').click()
+  await expect(entry).toHaveCount(0)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await button(page, '文章目录').click()
+  await button(page, '全部展开').click()
+  await entry.click()
+  await page.waitForURL('**/post/' + chapter)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(nav).toBeHidden()
+  await expect(page.locator('.paper-content h2')).toHaveText('内容')
+})

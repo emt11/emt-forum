@@ -1,3 +1,4 @@
+name: emt-forum
 services:
   db:
     ports: ["127.0.0.1:55437:5432"]

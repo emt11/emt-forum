@@ -1,4 +1,4 @@
-name: emt-forum
+name: emt-forum-site
 x-backend: &backend
   build:
     context: .

@@ -1,0 +1,76 @@
+.prose {
+  --base:18.4px; --body-lh:1.9; --mark:var(--reading-accent); --quote:var(--spoiler);
+  font:500 var(--base)/var(--body-lh) var(--serif); color:var(--reading); word-break:normal; overflow-wrap:anywhere;
+}
+.prose :is(h1,h2,h3,h4,h5,h6) { font-family:inherit; color:var(--ink); line-height:1.48; margin:1em 0 .38em }
+.prose h1 { font-size:1.62em }
+.prose h2 { font-size:1.348em }
+.prose:not(.live-preview) p + h2 { margin-top:.79em }
+.prose:not(.live-preview) .picture + h2 { margin-top:1em }
+.prose h3 { font-size:1.2em }
+.prose h4 { font-size:1.08em }
+.prose > :first-child,.prose .spoiler-body > :first-child { margin-top:0 }
+.prose > :last-child,.prose .spoiler-body > :last-child { margin-bottom:0 }
+.prose p { margin:.24em 0 }
+.prose :is(p,li) > a { color:var(--mark); text-underline-offset:3px; text-decoration:underline; text-decoration-thickness:1px }
+.prose :is(ol,ul) { padding-left:1.35em; margin:.55em 0 }
+.prose ol { list-style:decimal }
+.prose ul { list-style:disc }
+.prose li::marker { color:var(--mark) }
+.prose li { padding-left:.1em; margin:.25em 0 }
+.prose li.task-item { list-style:none }
+.prose .task-item input { margin:0 .25em 0 -1.5em; vertical-align:-.1em; height:1em; width:1em }
+.prose .picture { margin:.9em 0 }
+.prose img { display:inline-block; max-width:100%; height:auto; border-radius:6px; vertical-align:middle; cursor:zoom-in; object-fit:cover }
+.prose .picture img { display:block; margin:auto; max-width:100% }
+.prose .missing-img { padding:8px 12px; border:1px dashed var(--axis); color:var(--danger); font:400 14px var(--sans); border-radius:5px }
+.prose hr { margin:1.65em 0; border-color:var(--axis) }
+.prose blockquote { margin:1.2em 0; padding:.64em 1.1em; border-left:3px solid var(--mark);
+  font-family:var(--serif); background:var(--quote); border-radius:2px 7px 7px 2px }
+.prose blockquote p { margin:0 }
+.prose table { margin:1em 0; display:block; width:max-content; max-width:100%; overflow:auto; border-collapse:collapse; font-size:.94em }
+.prose :is(th,td) { border:1px solid var(--axis); padding:.45em .85em; min-width:5em }
+.prose th { background:var(--quote) }
+.prose pre { overflow:auto; font:400 .88em/1.75 var(--mono); padding:16px 20px; margin:0; background:var(--paper) }
+.prose code { font-family:var(--mono); font-weight:400 }
+.prose :not(pre)>code { background:#f1eef7; color:#87488b; font-size:.91em; border-radius:4px; padding:.14em .6em }
+[data-theme=dark] .prose :not(pre)>code { background:#3b3449; color:#e6b6f9 }
+.prose .code-frame { border:1px solid var(--axis); border-radius:9px; margin:1em 0; overflow:hidden }
+.prose .code-bar { display:flex; justify-content:space-between; background:var(--soft); padding:9px 15px; font:500 13px var(--sans); color:var(--mute) }
+[data-theme=dark] .prose .shiki,[data-theme=dark] .prose .shiki span {
+  color:var(--shiki-dark)!important; background-color:var(--shiki-dark-bg)!important
+}
+.prose .diagram { display:block; margin:0 auto; padding:12px; background:white }
+.prose .katex-display { overflow:auto; padding-block:.35em; max-width:100% }
+.prose .katex { font-size:1.1em }
+.prose .spoiler { font-family:var(--sans); margin:1em 0; background:var(--quote); border-radius:7px; overflow:hidden }
+.prose .spoiler summary { list-style:none; display:flex; align-items:center; min-height:48px; gap:10px; padding:8px 15px; font-size:15.5px; color:var(--txt); font-weight:500 }
+.prose .spoiler summary::-webkit-details-marker { display:none }
+.prose .spoiler svg { color:var(--mark); width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round }
+.prose .spoiler b { font-weight:500 }
+.prose .spoiler summary span { margin-left:6px; padding-left:15px; border-left:1px solid color-mix(in srgb,var(--mark) 27%,transparent);
+  font-size:14px; line-height:16px; color:var(--mark); font-weight:400; white-space:nowrap }
+.prose .spoiler em { display:flex; align-items:center; gap:18px; margin-left:auto; white-space:nowrap; font-size:14.6px; font-weight:500; font-style:normal; color:var(--mark) }
+.prose .spoiler em:before { content:"点击展开" }
+.prose .spoiler em:after { content:""; width:7px; height:7px; border-right:1.5px solid; border-bottom:1.5px solid; transform:rotate(45deg) translate(-2px); margin-right:6px }
+.prose details[open] em:before { content:"收起" }
+.prose details[open] em:after { transform:rotate(225deg) }
+.prose .spoiler-body { font-family:var(--serif); border-top:1px solid var(--axis); padding:16px 20px }
+.live-preview { --mark:var(--prime); --quote:color-mix(in srgb,var(--focus) 56%,var(--soft)); --base:17.8px;
+  font-family:var(--sans); font-weight:400; color:var(--txt) }
+.live-preview :is(h1,h2,h3) { margin:1.12em 0 .74em }
+.live-preview h2 { font-size:1.4em }
+.live-preview .picture { margin:.78em 0 }
+.live-preview .picture img[src="/art/alley.webp"] { width:100%; aspect-ratio:631/276; object-fit:cover }
+.live-preview blockquote { border-color:#85a2c1; margin-top:1.26em }
+.live-preview li { margin-bottom:.34em }
+@media(max-width:740px) {
+  .prose { --body-lh:1.85 }
+  .prose h2 { font-size:1.24em; margin-top:1.08em; margin-bottom:.5em }
+  .prose p { margin:.7em 0 }
+  .prose p br { display:block; content:""; margin-top:.72em }
+  .prose .spoiler summary { font-size:14px; padding:7px 10px; gap:6px }
+  .prose .spoiler summary span { margin:0; padding-left:7px; font-size:12px }
+  .prose .spoiler summary em { font-size:12px; gap:9px }
+  .live-preview { --base:16px }
+}

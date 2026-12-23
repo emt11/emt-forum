@@ -13,8 +13,8 @@ export function useApi() {
   const pinia = usePinia()
   const api = <T = { ok: boolean }>(path: string, options: Options = {}): Promise<T> => {
     // A second tab can replace the session cookie while this tab is still editing.
-    const actor: number | undefined = options.method && options.method !== 'GET'
-      ? useForumStore(pinia).user?.id : undefined
+    const actor: number | undefined =
+      options.method && options.method !== 'GET' ? useForumStore(pinia).user?.id : undefined
     const requestHeaders = actor ? { ...headers, 'X-EMT-Account': String(actor) } : headers
     return $fetch<T>(path, { baseURL, headers: requestHeaders, retry: 0, ...options }) as Promise<T>
   }

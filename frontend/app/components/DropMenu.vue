@@ -6,7 +6,13 @@ withDefaults(defineProps<{ align?: 'start' | 'center' | 'end' }>(), { align: 'en
   <DropdownMenuRoot :modal="false">
     <DropdownMenuTrigger as-child><slot name="trigger" /></DropdownMenuTrigger>
     <DropdownMenuPortal>
-      <DropdownMenuContent class="menu" :align="align" :side-offset="7" :collision-padding="8" @close-auto-focus.prevent>
+      <DropdownMenuContent
+        class="menu"
+        :align="align"
+        :side-offset="7"
+        :collision-padding="8"
+        @close-auto-focus.prevent
+      >
         <slot />
       </DropdownMenuContent>
     </DropdownMenuPortal>

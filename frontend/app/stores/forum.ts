@@ -13,9 +13,15 @@ export const useForumStore = defineStore('forum', () => {
   const current = computed(() => preview.value || prefs.value)
   const systemDark = ref(false)
   const reduceMotion = ref(false)
-  const dark = computed(() => current.value.theme === 'auto' ? systemDark.value : current.value.theme === 'dark')
-  const paper = computed(() => current.value.paper === 'auto' ? (dark.value ? 'dark' : 'cream') : current.value.paper)
-  const scene = computed(() => current.value.scene === 'auto' ? (dark.value ? 'night' : 'day') : current.value.scene)
+  const dark = computed(() =>
+    current.value.theme === 'auto' ? systemDark.value : current.value.theme === 'dark',
+  )
+  const paper = computed(() =>
+    current.value.paper === 'auto' ? (dark.value ? 'dark' : 'cream') : current.value.paper,
+  )
+  const scene = computed(() =>
+    current.value.scene === 'auto' ? (dark.value ? 'night' : 'day') : current.value.scene,
+  )
   const paused = ref(false)
   const auth = ref<'' | 'register' | 'login' | 'recover' | 'password'>('')
   const toast = ref('')
@@ -32,7 +38,9 @@ export const useForumStore = defineStore('forum', () => {
   function notify(message: string) {
     toast.value = message
     clearTimeout(timer)
-    timer = setTimeout(() => { toast.value = '' }, 3800)
+    timer = setTimeout(() => {
+      toast.value = ''
+    }, 3800)
   }
   function requireUser() {
     if (user.value) return true
@@ -42,17 +50,24 @@ export const useForumStore = defineStore('forum', () => {
   function adopt(data: Models['Auth'] | Models['Me']) {
     user.value = data.user
     unread.value = 'unread' in data ? data.unread : 0
-    prefs.value = preferences(data.user && data.settings && Object.keys(data.settings).length ? data.settings : guestPrefs.value)
+    prefs.value = preferences(
+      data.user && data.settings && Object.keys(data.settings).length ? data.settings : guestPrefs.value,
+    )
     if ('recoveryCode' in data) recoveryCode.value = data.recoveryCode || ''
     paused.value = !prefs.value.autoplay
     online.value = true
   }
   async function boot() {
     try {
-      const [me, cats] = await Promise.all([api<Models['Me']>('/me'), api<Models['Category'][]>('/categories')])
+      const [me, cats] = await Promise.all([
+        api<Models['Me']>('/me'),
+        api<Models['Category'][]>('/categories'),
+      ])
       adopt(me)
       categories.value = cats
-    } catch { online.value = false }
+    } catch {
+      online.value = false
+    }
   }
   async function refreshUnread() {
     if (!user.value || document.hidden) return
@@ -67,7 +82,9 @@ export const useForumStore = defineStore('forum', () => {
         unread.value = 0
         notify('登录已过期，请重新登录')
       }
-    } catch { /* Retry on next focus. */ }
+    } catch {
+      /* Retry on next focus. */
+    }
   }
   function configure(patch: Partial<Preferences>) {
     prefs.value = preferences({ ...prefs.value, ...patch })
@@ -76,7 +93,8 @@ export const useForumStore = defineStore('forum', () => {
       return Promise.resolve()
     }
     const body = { ...prefs.value }
-    pending = pending.then(() => api('/me/settings', { method: 'PUT', body }))
+    pending = pending
+      .then(() => api('/me/settings', { method: 'PUT', body }))
       .catch(err => notify('设置未能同步，' + errorText(err)))
     return pending
   }
@@ -86,10 +104,43 @@ export const useForumStore = defineStore('forum', () => {
     return configure({ theme, scene, paper: 'auto' })
   }
   async function copy(value: string, success = '已复制') {
-    try { await navigator.clipboard.writeText(value); notify(success) }
-    catch { window.prompt('请手动复制', value) }
+    try {
+      await navigator.clipboard.writeText(value)
+      notify(success)
+    } catch {
+      window.prompt('请手动复制', value)
+    }
   }
-  return { user, unread, time, categories, category, prefs, preview, current, dark, systemDark, reduceMotion, paper, scene,
-    paused, auth, searchOpen, backgroundOpen, recoveryCode, admin, age, toast, notify, requireUser, adopt, boot, online,
-    refreshUnread, configure, switchTheme, copy }
+  return {
+    user,
+    unread,
+    time,
+    categories,
+    category,
+    prefs,
+    preview,
+    current,
+    dark,
+    systemDark,
+    reduceMotion,
+    paper,
+    scene,
+    paused,
+    auth,
+    searchOpen,
+    backgroundOpen,
+    recoveryCode,
+    admin,
+    age,
+    toast,
+    notify,
+    requireUser,
+    adopt,
+    boot,
+    online,
+    refreshUnread,
+    configure,
+    switchTheme,
+    copy,
+  }
 })

@@ -5,10 +5,10 @@ if (import.meta.server) useResponseHeader('Cache-Control').value = 'private, no-
 await callOnce('forum', store.boot)
 const isReader = computed(() => route.path.startsWith('/post/') && !store.backgroundOpen)
 useHead({
-  titleTemplate: title => title ? title + ' · EMT Forum' : 'EMT Forum',
+  titleTemplate: title => (title ? title + ' · EMT Forum' : 'EMT Forum'),
   htmlAttrs: {
-    'data-theme': () => (isReader.value ? store.paper === 'dark' : store.dark) ? 'dark' : 'light',
-    'data-paper': () => isReader.value ? store.paper : 'none',
+    'data-theme': () => ((isReader.value ? store.paper === 'dark' : store.dark) ? 'dark' : 'light'),
+    'data-paper': () => (isReader.value ? store.paper : 'none'),
   },
 })
 onMounted(() => {
@@ -16,13 +16,23 @@ onMounted(() => {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   function applyMedia() {
     store.systemDark = dark.matches
-    store.reduceMotion = reduced.matches || Boolean((navigator as Navigator & { connection?: { saveData: boolean } }).connection?.saveData)
+    store.reduceMotion =
+      reduced.matches ||
+      Boolean((navigator as Navigator & { connection?: { saveData: boolean } }).connection?.saveData)
     if (store.reduceMotion) store.paused = true
   }
   function search(e: KeyboardEvent) {
     const target = e.target as HTMLElement
-    if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || target?.isContentEditable ||
-        /INPUT|TEXTAREA|SELECT/.test(target?.tagName) || document.querySelector('[role="dialog"]')) return
+    if (
+      e.key !== '/' ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.altKey ||
+      target?.isContentEditable ||
+      /INPUT|TEXTAREA|SELECT/.test(target?.tagName) ||
+      document.querySelector('[role="dialog"]')
+    )
+      return
     e.preventDefault()
     store.searchOpen = true
   }
@@ -31,7 +41,10 @@ onMounted(() => {
   reduced.addEventListener('change', applyMedia)
   window.addEventListener('keydown', search)
   window.addEventListener('focus', store.refreshUnread)
-  const tick = setInterval(() => { store.time = Date.now(); store.refreshUnread() }, 60000)
+  const tick = setInterval(() => {
+    store.time = Date.now()
+    store.refreshUnread()
+  }, 60000)
   onBeforeUnmount(() => {
     clearInterval(tick)
     dark.removeEventListener('change', applyMedia)
@@ -44,7 +57,9 @@ onMounted(() => {
 
 <template>
   <NuxtLoadingIndicator color="var(--accent)" :height="2" />
-  <button v-if="!store.online" class="offline" @click="reloadNuxtApp({force:true})">无法连接论坛，点此重新加载</button>
+  <button v-if="!store.online" class="offline" @click="reloadNuxtApp({ force: true })">
+    无法连接论坛，点此重新加载
+  </button>
   <NuxtPage />
   <LazyAuthDialog v-if="store.auth || store.recoveryCode" />
   <LazySearchDialog v-if="store.searchOpen" />

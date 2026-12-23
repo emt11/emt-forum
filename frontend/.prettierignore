@@ -1,0 +1,8 @@
+.nuxt
+.output
+app/types/openapi.ts
+node_modules
+public
+test-results
+playwright-report
+package-lock.json

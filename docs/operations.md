@@ -90,12 +90,15 @@ npm --prefix frontend run dev -- --host 127.0.0.1 --port 3118
 
 ```sh
 (cd frontend && npx playwright install --with-deps chromium --only-shell)
+npm --prefix frontend run format:check
 npm --prefix frontend run typecheck
 npm --prefix frontend test
 (cd backend && go vet -tags=nomsgpack ./...)
 ./scripts/test-api.sh -race
 ./scripts/test-e2e.sh
 ```
+
+前端执行 `npm --prefix frontend run format` 可统一 Vue、TypeScript 和样式文件格式。接口生成文件由 OpenAPI 工具维护。
 
 Go 测试使用独立 PostgreSQL schema，覆盖会话、文章权限、附件、版本冲突、压缩包处理和社区管理。并发检测需要本机有 C 编译器。浏览器测试使用随机项目名、端口和临时卷，验证图文往返、跨账号授权与撤销、草稿冲突、讨论和视频转码。测试完成后脚本只清理本次创建的测试环境。
 

@@ -1,8 +1,11 @@
 import type { Doc, Preferences } from '~/types/forum'
 
 export function errorText(err: unknown): string {
-  const e = err as { data?: { error?: string }, statusCode?: number, status?: number }
-  return e?.data?.error || ((e?.statusCode || e?.status) === 413 ? '文件太大了，请减小后重试' : '请求失败，请检查网络后重试')
+  const e = err as { data?: { error?: string }; statusCode?: number; status?: number }
+  return (
+    e?.data?.error ||
+    ((e?.statusCode || e?.status) === 413 ? '文件太大了，请减小后重试' : '请求失败，请检查网络后重试')
+  )
 }
 export function when(iso: string, now: number) {
   const m = Math.floor((now - Date.parse(iso)) / 60000)
@@ -23,12 +26,30 @@ export function mediaURL(id: string, preview = false) {
 }
 export const statusLabels = { public: '公开', private: '仅自己可见', draft: '草稿', shared: '指定读者' }
 export const emptyDoc = (): Doc => ({
-  title: '', content: '', summary: '', status: 'draft', folder: '', category: 'notes',
-  tags: [], readers: [], attachments: [],
+  title: '',
+  content: '',
+  summary: '',
+  status: 'draft',
+  folder: '',
+  category: 'notes',
+  tags: [],
+  readers: [],
+  attachments: [],
 })
 export const initialPreferences = (): Preferences => ({
-  theme: 'light', scene: 'auto', customId: '', customName: '', video: false, motion: true, brightness: 100,
-  blur: 0, autoplay: true, pauseEditing: true, compact: false, paper: 'auto', fontSize: 18,
+  theme: 'light',
+  scene: 'auto',
+  customId: '',
+  customName: '',
+  video: false,
+  motion: true,
+  brightness: 100,
+  blur: 0,
+  autoplay: true,
+  pauseEditing: true,
+  compact: false,
+  paper: 'auto',
+  fontSize: 18,
 })
 export function preferences(source?: Record<string, unknown>): Preferences {
   const p = initialPreferences()
@@ -37,8 +58,8 @@ export function preferences(source?: Record<string, unknown>): Preferences {
     if (Object.hasOwn(source, k) && typeof source[k] === typeof v) Object.assign(p, { [k]: source[k] })
   }
   if (!['light', 'auto', 'dark'].includes(p.theme)) p.theme = 'light'
-  if (!['auto','white','cream','mint','dark'].includes(p.paper)) p.paper = 'auto'
-  if (!['auto','day','night','classroom','ride','custom'].includes(p.scene)) p.scene = 'auto'
+  if (!['auto', 'white', 'cream', 'mint', 'dark'].includes(p.paper)) p.paper = 'auto'
+  if (!['auto', 'day', 'night', 'classroom', 'ride', 'custom'].includes(p.scene)) p.scene = 'auto'
   if (!/^[a-f\d-]{36}$/.test(p.customId)) {
     p.customId = ''
     if (p.scene === 'custom') p.scene = 'auto'

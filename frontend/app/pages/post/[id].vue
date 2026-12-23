@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Eye,
   List,
+  Tags,
   Settings2,
   Minimize2,
   PenLine,
@@ -14,6 +15,7 @@ import {
 } from '@lucide/vue'
 import type { Post } from '~/types/forum'
 import { renderMarkdown } from '~/utils/markdown'
+import { topicCrumbs } from '~/utils/navigation'
 
 definePageMeta({ key: route => route.path, validate: route => /^\d+$/.test(String(route.params.id)) })
 const route = useRoute()
@@ -30,6 +32,16 @@ const {
 })
 const output = computed(() => renderMarkdown(post.value?.content || '', post.value?.attachments))
 const focus = ref(false)
+const grid = ref<HTMLElement>()
+const railPreview = ref<number>()
+const crumbs = computed(() => topicCrumbs(post.value?.topicPath))
+function browse(filter: { topicPath?: string; tag?: string }) {
+  const p = post.value!
+  if (p.status !== 'public')
+    return { path: '/library', query: { scope: p.authorId === store.user?.id ? 'mine' : 'inbox', ...filter } }
+  if (filter.tag) return { path: '/search', query: filter }
+  return { path: '/categories/' + p.category, query: filter }
+}
 const panel = ref<'' | 'toc' | 'settings'>('')
 const comments = ref<{ open: (write?: boolean) => void }>()
 const progress = ref(0)
@@ -102,12 +114,18 @@ onBeforeUnmount(() => {
       <div class="progress" :style="{ width: progress + '%' }" />
     </header>
     <button v-else class="btn end-focus" @click="toggle"><Minimize2 :size="16" />退出专注</button>
-    <main v-if="post && !error" class="paper-grid">
-      <aside v-if="!focus" class="left-rail">
+    <main
+      v-if="post && !error"
+      ref="grid"
+      class="paper-grid"
+      :class="{ resizing: railPreview !== undefined }"
+      :style="{ '--rail-width': (railPreview ?? store.prefs.tocWidth) + 'px' }"
+    >
+      <aside v-if="!focus" id="reader-rail" class="left-rail">
+        <RailDivider :grid="grid" @preview="railPreview = $event" />
         <div class="sticky-side">
           <NuxtLink to="/" class="back"><ArrowLeft :size="19" />返回首页</NuxtLink>
           <hr />
-          <h2><List :size="20" />文章目录</h2>
           <ReadingToc :toc="toc" :active="active" @jump="jump" />
           <hr />
           <h2><Settings2 :size="20" />阅读设置</h2>
@@ -116,16 +134,17 @@ onBeforeUnmount(() => {
         </div>
       </aside>
       <article class="paper-content" :style="{ '--size': store.prefs.fontSize }">
-        <div class="crumb desktop-only">
-          <NuxtLink :to="'/categories/' + post.category"><BookOpen :size="19" />{{ cat?.name }}</NuxtLink>
-          <template v-if="post.tags?.[0]"
-            ><ChevronRight :size="14" />
-            <NuxtLink class="tag truncate" :to="{ path: '/search', query: { tag: post.tags[0] } }">{{
-              post.tags[0]
-            }}</NuxtLink>
-          </template>
+        <div class="crumb" :class="{ 'no-topic': !crumbs.length }">
+          <nav aria-label="文章分类" class="trail">
+            <NuxtLink :to="'/categories/' + post.category"><BookOpen :size="17" />{{ cat?.name }}</NuxtLink>
+            <NuxtLink v-for="part in crumbs" :key="part.path" :to="browse({ topicPath: part.path })"
+              ><ChevronRight :size="13" /><span>{{ part.name }}</span></NuxtLink
+            >
+          </nav>
           <span v-if="post.status !== 'public'" class="chip">{{ statusLabels[post.status] }}</span>
-          <PostMenu :post="post" reader @refresh="refresh()" @focus="toggle" />
+          <div class="desktop-only ml-auto">
+            <PostMenu :post="post" reader @refresh="refresh()" @focus="toggle" />
+          </div>
         </div>
         <h1 :class="{ hang: /^[《「【]/.test(post.title) }"><StoryTitle :title="post.title" /></h1>
         <div class="meta">
@@ -142,6 +161,10 @@ onBeforeUnmount(() => {
             ><i /><Eye :size="16" />{{ post.views.toLocaleString('en-US') }} 次阅读</span
           >
         </div>
+        <nav v-if="post.tags?.length" class="article-tags" aria-label="文章标签">
+          <Tags :size="15" aria-hidden="true" />
+          <NuxtLink v-for="tag in post.tags" :key="tag" :to="browse({ tag })">#{{ tag }}</NuxtLink>
+        </nav>
         <div v-if="post.game" class="game-card">
           <div class="flex gap-3 items-center flex-wrap">
             <Gamepad2 :size="21" /><b>{{ post.game.name }}</b
@@ -164,15 +187,10 @@ onBeforeUnmount(() => {
           </button>
           <PostActions :post="post" reader @comments="comments?.open()" />
         </div>
-        <div v-if="post.tags?.length" class="article-tags">
-          <NuxtLink v-for="tag in post.tags" :key="tag" :to="{ path: '/search', query: { tag } }"
-            ># {{ tag }}</NuxtLink
-          >
-        </div>
       </article>
       <div class="right-rail"><ReaderComments ref="comments" :post="post" /></div>
       <BaseDialog v-if="panel" :title="panel === 'toc' ? '文章目录' : '阅读设置'" @close="panel = ''">
-        <ReadingToc v-if="panel === 'toc'" :toc="toc" :active="active" @jump="jump" />
+        <ReadingToc v-if="panel === 'toc'" mobile :toc="toc" :active="active" @jump="jump" />
         <ReaderTools v-else :id="id" :focus="focus" @focus="toggle" />
       </BaseDialog>
     </main>
@@ -191,12 +209,18 @@ onBeforeUnmount(() => {
   background: var(--bg);
 }
 .paper-grid {
-  width: min(1396px, 100% - 76px);
+  --rail-reserve: 936px;
+  --rail-size: clamp(208px, var(--rail-width), min(480px, 100% - var(--rail-reserve)));
+  width: min(1480px, 100% - 76px);
   margin: 35px auto 62px;
   display: grid;
-  grid-template-columns: 193px minmax(0, 1fr) 327px;
-  column-gap: 43px;
+  grid-template-columns: var(--rail-size) minmax(0, 1fr) 304px;
+  column-gap: 34px;
   align-items: start;
+}
+.paper-grid.resizing {
+  cursor: col-resize;
+  user-select: none;
 }
 .left-rail,
 .right-rail {
@@ -205,13 +229,18 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 .left-rail {
-  padding-right: 35px;
+  padding-right: 25px;
   border-right: 1px solid var(--axis);
   align-self: stretch;
 }
 .sticky-side {
   position: sticky;
-  top: 32px;
+  top: 22px;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--axis) transparent;
+  padding: 2px 6px 6px 2px;
 }
 .right-rail {
   padding: 0 10px 0 36px;
@@ -234,19 +263,12 @@ onBeforeUnmount(() => {
   margin-bottom: 22px;
 }
 .left-rail hr {
-  margin: 28px 0 26px;
+  margin: 22px 0;
   border-color: var(--axis);
 }
-.left-rail :deep(.toc) + hr {
-  margin-top: 25px;
-}
-.left-rail :deep(.toc) {
-  margin-top: -5px;
-}
 .left-rail .cat {
-  width: 177px;
-  max-width: none;
-  margin: clamp(32px, 11.6dvh, 123px) 0 0 -10px;
+  width: min(177px, 100%);
+  margin: clamp(24px, 6dvh, 65px) 0 0 -10px;
 }
 [data-theme='dark'] .cat {
   opacity: 0.8;
@@ -258,21 +280,34 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 13px;
-  height: 22px;
+  min-height: 22px;
   color: var(--mute);
   font: 400 15px var(--latin);
 }
-.crumb a:first-child {
+.trail {
   display: flex;
-  gap: 10px;
   align-items: center;
-  font: 500 15.4px var(--sans);
-  color: var(--reading-accent);
-  white-space: nowrap;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  font: 500 14px/1.5 var(--sans);
 }
-.crumb :deep(.more) {
-  margin-left: auto;
-  margin-right: -7px;
+.trail a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.trail a:first-child,
+.trail a:hover {
+  color: var(--reading-accent);
+}
+.trail svg {
+  flex: none;
+}
+.trail a:not(:first-child) svg {
+  color: var(--muter);
 }
 h1 {
   font: 700 35.4px/1.44 var(--serif);
@@ -340,12 +375,26 @@ h1.hang {
 }
 .article-tags {
   display: flex;
-  gap: 16px;
+  gap: 6px 10px;
+  align-items: center;
   flex-wrap: wrap;
-  font-size: 14px;
+  font: 500 13px/1.55 var(--sans);
   color: var(--mute);
-  margin-top: 30px;
-  margin-bottom: 12px;
+  margin: -9px 0 25px;
+}
+.article-tags a {
+  padding: 2px 8px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+  background: var(--spoiler);
+  color: var(--reading-accent);
+}
+.article-tags a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.focused .article-tags {
+  display: none;
 }
 .focused .left-rail,
 .focused .right-rail,
@@ -367,8 +416,9 @@ h1.hang {
 @media (max-width: 1430px) {
   .paper-grid {
     width: calc(100% - 76px);
-    grid-template-columns: 181px minmax(0, 1fr) 300px;
-    gap: 31px;
+    --rail-reserve: 824px;
+    grid-template-columns: var(--rail-size) minmax(0, 1fr) 266px;
+    gap: 26px;
   }
   .left-rail {
     padding-right: 23px;
@@ -382,8 +432,9 @@ h1.hang {
 }
 @media (max-width: 1180px) {
   .paper-grid {
-    grid-template-columns: 182px minmax(0, 1fr);
-    max-width: 1024px;
+    --rail-reserve: 516px;
+    grid-template-columns: var(--rail-size) minmax(0, 1fr);
+    max-width: 1090px;
   }
   .right-rail {
     grid-column: 2;
@@ -401,6 +452,7 @@ h1.hang {
 }
 @media (max-width: 900px) {
   .paper-grid {
+    --rail-reserve: 420px;
     width: calc(100% - 44px);
     gap: 20px;
   }
@@ -412,6 +464,30 @@ h1.hang {
   }
 }
 @media (max-width: 740px) {
+  .crumb {
+    margin-bottom: 13px;
+  }
+  .crumb.no-topic {
+    display: none;
+  }
+  .trail {
+    font-size: 12.5px;
+    gap: 4px;
+  }
+  .trail a {
+    gap: 4px;
+  }
+  .trail a:first-child {
+    display: none;
+  }
+  .trail a:nth-child(2) svg {
+    display: none;
+  }
+  .article-tags {
+    gap: 6px;
+    margin: -6px 0 20px;
+    font-size: 12px;
+  }
   .left-rail,
   .right-rail {
     display: none;

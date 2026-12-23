@@ -7,6 +7,12 @@ export type Reply = Models['Comment']
 export type Attachment = Models['Attachment']
 export type Media = Models['Media']
 export type Paper = 'white' | 'cream' | 'mint' | 'dark'
+export type FeedFilters = {
+  sort?: string
+  category?: string
+  hasImages?: boolean
+  days?: string
+}
 export interface Preferences {
   theme: 'light' | 'dark' | 'auto'
   scene: 'auto' | 'day' | 'night' | 'classroom' | 'ride' | 'custom'
@@ -21,4 +27,5 @@ export interface Preferences {
   compact: boolean
   paper: Paper | 'auto'
   fontSize: number
+  tocWidth: number
 }

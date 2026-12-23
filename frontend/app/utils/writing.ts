@@ -32,6 +32,7 @@ export function toDoc(p: Doc): Doc {
     category: p.category,
     status: p.status,
     folder: p.folder,
+    topicPath: p.topicPath || '',
     readers: p.readers?.slice() || [],
     tags: p.tags?.slice() || [],
     game: p.game ? { ...p.game } : undefined,

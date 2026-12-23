@@ -99,8 +99,12 @@ export function useWriter() {
         original.value = p.status
         revision.value = p.revision
         doc.value = toDoc(p)
-      } else if (route.query.category && store.category(String(route.query.category)))
+      } else if (route.query.category && store.category(String(route.query.category))) {
         doc.value.category = String(route.query.category)
+        if (typeof route.query.topicPath === 'string') doc.value.topicPath = route.query.topicPath
+        if (typeof route.query.tag === 'string' && route.query.tag.trim())
+          doc.value.tags = [route.query.tag.trim()]
+      }
       loadLocal()
       ready.value = true
       if (dirty.value && original.value === 'draft' && owner.value) schedule()
@@ -288,6 +292,9 @@ export function useWriter() {
     doc.value = {
       ...emptyDoc(),
       category: doc.value.category,
+      topicPath: doc.value.topicPath,
+      tags: doc.value.tags,
+      folder: doc.value.folder,
       status: original.value,
       title: data.title,
       content: data.content,

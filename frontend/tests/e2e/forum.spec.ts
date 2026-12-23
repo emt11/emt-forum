@@ -459,3 +459,162 @@ test('the recovery dialog rotates the personal recovery code and restores accoun
     await prior.close()
   }
 })
+
+test('reader resizes, remembers the width, folds outline branches and handles phones', async ({ page }) => {
+  await user(page.request)
+  const res = await page.request.post('/api/posts', {
+    data: {
+      category: 'notes',
+      title: unique(),
+      content:
+        '## 光栅化与着色\n\n### 采样\n\n#### 抗锯齿\n\n正文\n\n### 纹理映射\n\n## 几何、光线追踪与材质\n\n正文',
+      status: 'public',
+    },
+  })
+  const id = (await res.json()).id
+  await page.goto('/post/' + id)
+  await loaded(page)
+  const rail = page.locator('.left-rail')
+  const grip = page.locator('.divider .grip')
+  const slider = page.getByRole('separator', { name: '调整目录宽度' })
+  await expect(rail).toHaveCSS('width', '276px')
+  const rect = (await grip.boundingBox())!
+  const x = rect.x + rect.width / 2,
+    y = rect.y + rect.height / 2
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 84, y, { steps: 8 })
+  const saved = page.waitForResponse(r => r.url().endsWith('/api/me/settings') && r.ok())
+  await page.mouse.up()
+  await saved
+  await expect(slider).toHaveAttribute('aria-valuenow', '360')
+  await page.reload()
+  await loaded(page)
+  await expect(rail).toHaveCSS('width', '360px')
+  await slider.press('ArrowLeft')
+  await expect(rail).toHaveCSS('width', '348px')
+  await slider.press('End')
+  await expect(rail).toHaveCSS('width', '480px')
+  await grip.dblclick()
+  await expect(rail).toHaveCSS('width', '276px')
+  const nav = page.getByRole('navigation', { name: '文章章节' })
+  await button(page, '折叠 采样').click()
+  await expect(nav.getByText('抗锯齿')).toHaveCount(0)
+  await expect(nav.getByText('纹理映射')).toBeVisible()
+  await button(page, '折叠 光栅化与着色').click()
+  await expect(nav.locator('.jump')).toHaveCount(2)
+  await button(page, '全部展开').click()
+  await expect(nav.locator('.jump')).toHaveCount(5)
+  await button(page, '全部折叠').click()
+  await expect(nav.locator('.jump')).toHaveCount(2)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(rail).toBeHidden()
+  await button(page, '文章目录').click()
+  await button(page, '折叠 光栅化与着色').click()
+  await expect(nav.locator('.jump')).toHaveCount(2)
+  await button(page, '几何、光线追踪与材质').click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+test('topic path and spaced tags can be published, searched, intersected and edited', async ({ page }) => {
+  await user(page.request)
+  const name = unique(),
+    course = 'GAMES101-' + name
+  await page.goto('/editor')
+  await loaded(page)
+  await page.getByLabel('文章标题').fill(name)
+  await page.locator('.cm-content').click()
+  await page.keyboard.insertText('图形学笔记')
+  await button(page, '发布').click()
+  await page.getByLabel('一级分类').fill('计算机图形学')
+  await page.getByLabel('二级分类').fill(course)
+  await page.getByLabel('三级分类').fill('光栅化')
+  const tag = page.getByRole('textbox', { name: '标签', exact: true })
+  await tag.fill('游戏 AI')
+  await tag.press('Enter')
+  await button(page, '移除标签 游戏 AI').waitFor()
+  await tag.fill('纹理，光栅化')
+  await button(page, '确认发布').click()
+  await page.waitForURL('**/post/*')
+  const url = page.url()
+  await expect(page.locator('.article-tags a')).toHaveText(['#游戏 AI', '#纹理', '#光栅化'])
+  await page.locator('.trail a').filter({ hasText: course }).click()
+  await expect(page.locator('.selection')).toContainText(course)
+  await expect(page.locator('.entry-title')).toHaveCount(1)
+  await page.locator('.cloud a').filter({ hasText: '游戏 AI' }).click()
+  await expect(page.locator('.selected-tag')).toContainText('游戏 AI')
+  await expect(page.locator('.entry-title')).toHaveText(name)
+  await page.locator('.node a').filter({ hasText: '光栅化' }).click()
+  await expect(page.locator('.selection nav')).toContainText('光栅化')
+  await page.getByLabel('清除标签').click()
+  await expect(page.locator('.selected-tag')).toHaveCount(0)
+  await page.goto(url)
+  await page.locator('.article-tags a').first().click()
+  await expect(page.locator('.selected-tag')).toContainText('#游戏 AI')
+  await expect(page.locator('.entry-title').filter({ hasText: name })).toHaveCount(1)
+  await page.goto('/editor?id=' + url.split('/').pop())
+  await loaded(page)
+  await expect(page.getByLabel('文章标题')).toHaveValue(name)
+  await button(page, '更新').click()
+  await expect(page.getByLabel('二级分类')).toHaveValue(course)
+  await button(page, '移除标签 纹理').click()
+  await page.getByLabel('三级分类').fill('着色')
+  await button(page, '确认更新').click()
+  await page.waitForURL('**/post/*')
+  await expect(page.locator('.trail')).toContainText('着色')
+  await expect(page.locator('.article-tags a')).toHaveText(['#游戏 AI', '#光栅化'])
+})
+
+test('the mobile catalog folds, combines tag and image filters and supports back navigation', async ({
+  page,
+}) => {
+  await user(page.request)
+  const course = unique()
+  const root = '引擎/' + course
+  const tag = '图形 ' + unique()
+  for (const chapter of ['渲染', '光照']) {
+    const res = await page.request.post('/api/posts', {
+      data: {
+        category: 'notes',
+        title: course + chapter,
+        topicPath: root + '/' + chapter,
+        tags: [chapter, tag],
+        content: '## 内容\n\n笔记',
+        status: 'public',
+      },
+    })
+    expect(res.ok()).toBeTruthy()
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/categories/notes?topicPath=' + encodeURIComponent(root))
+  await loaded(page)
+  await expect(page.locator('.entry-title')).toHaveCount(2)
+  const tree = page.getByRole('navigation', { name: '分级目录' })
+  await button(page, '分类与标签').click()
+  await button(page, '折叠 ' + course).click()
+  await expect(tree.getByText('光照', { exact: true })).toHaveCount(0)
+  await button(page, '展开 ' + course).click()
+  await tree.getByText('光照', { exact: true }).click()
+  await expect(tree).toBeHidden()
+  await expect(page.locator('.entry-title')).toHaveText(course + '光照')
+  await page.goBack()
+  await expect(page.locator('.entry-title')).toHaveCount(2)
+  await button(page, '筛选').click()
+  await page
+    .getByRole('dialog')
+    .getByLabel('标签')
+    .fill('#' + tag)
+  await button(page, '应用筛选').click()
+  await expect(page.locator('.selected-tag')).toContainText(tag)
+  await button(page, '筛选').click()
+  await page.getByLabel('只看含图片的帖子').check()
+  await button(page, '应用筛选').click()
+  await expect(page.locator('.filter-info')).toContainText('0 篇')
+  await button(page, '分类与标签').click()
+  await expect(page.locator('.catalog')).toContainText('当前条件下没有分类或标签')
+  await button(page, '清除筛选').click()
+  await expect(tree.getByText('光照', { exact: true })).toBeVisible()
+  await expect(page.locator('.entry-title')).toHaveCount(2)
+  await page.getByLabel('清除标签').click()
+  await expect(page.locator('.selected-tag')).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+})

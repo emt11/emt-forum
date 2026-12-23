@@ -7,7 +7,7 @@ const emit = defineEmits<{ close: []; confirm: [doc: Doc] }>()
 const store = useForumStore()
 const form = ref<Doc>(toDoc(props.doc))
 if (form.value.status === 'draft') form.value.status = 'public'
-const tags = ref(form.value.tags.join('，'))
+const topics = ref<{ commit: () => boolean }>()
 const readers = ref(form.value.readers?.join('，') || '')
 const update = props.doc.status !== 'draft'
 const visibility = [
@@ -27,8 +27,8 @@ function game() {
   form.value.game = form.value.game ? undefined : { name: '', status: '游玩中', hours: 0, score: 0 }
 }
 function confirm() {
+  if (!topics.value?.commit()) return
   const value = toDoc(form.value)
-  value.tags = words(tags.value)
   value.readers = value.status === 'shared' ? words(readers.value.toLowerCase().replaceAll('@', '')) : []
   emit('confirm', value)
 }
@@ -68,9 +68,12 @@ function confirm() {
           >个人文件夹<input v-model="form.folder" class="control" maxlength="60" placeholder="仅自己可见"
         /></label>
       </div>
-      <label class="field"
-        >标签<input v-model="tags" class="control" placeholder="用逗号或空格分隔，最多 10 个"
-      /></label>
+      <TopicEditor
+        ref="topics"
+        v-model:path="form.topicPath"
+        v-model:tags="form.tags"
+        :category="form.category"
+      />
       <label class="field"
         >摘要<textarea
           v-model="form.summary"

@@ -27,6 +27,16 @@ const stamp = computed(() =>
         statusLabels[post.status]
       }}</span>
       <time :datetime="stamp" :title="stamp.slice(0, 10)">{{ store.age(stamp) }}</time>
+      <span v-if="post.tags?.length && post.status === 'public'" class="row-tags">
+        <NuxtLink
+          v-for="tag in post.tags.slice(0, 3)"
+          :key="tag"
+          class="truncate"
+          :to="{ path: '/search', query: { tag } }"
+          :title="tag"
+          >#{{ tag }}</NuxtLink
+        >
+      </span>
       <NuxtLink v-if="compact" class="action compact-count" :to="'/post/' + post.id + '#comments'"
         ><MessageCircle :size="15" />{{ post.replies }}</NuxtLink
       >
@@ -100,6 +110,8 @@ const stamp = computed(() =>
 }
 .identity {
   gap: 10px;
+  flex-shrink: 0;
+  max-width: 30%;
 }
 .byline time {
   color: var(--mute);
@@ -109,6 +121,40 @@ const stamp = computed(() =>
   align-items: center;
   gap: 10px;
   white-space: nowrap;
+}
+.row-tags {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--mute);
+  margin-left: auto;
+  font: 400 13px var(--sans);
+  max-width: 43%;
+  min-width: 0;
+}
+.row-tags a:hover {
+  color: var(--prime);
+}
+.compact .row-tags {
+  margin-left: 0;
+}
+@media (max-width: 1230px) {
+  .row-tags a:nth-child(3) {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  .row-tags a:nth-child(2) {
+    display: none;
+  }
+  .row-tags {
+    max-width: 26%;
+  }
+}
+@media (max-width: 740px) {
+  .row-tags {
+    display: none;
+  }
 }
 .byline time::before {
   content: '';

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { SlidersHorizontal, LayoutList, Rows3, ChevronLeft, ChevronRight, Pin, X } from '@lucide/vue'
-import type { Models } from '~/types/forum'
+import type { FeedFilters, Models } from '~/types/forum'
 
 const props = defineProps<{
   home?: boolean
@@ -9,9 +9,11 @@ const props = defineProps<{
   q?: string
   author?: number
   tag?: string
+  topicPath?: string
   folder?: string
   initialSort?: string
 }>()
+const emit = defineEmits<{ tag: [value: string]; filters: [values: FeedFilters]; refresh: [] }>()
 const store = useForumStore()
 const { api } = useApi()
 const sort = ref(props.initialSort || '')
@@ -28,16 +30,21 @@ const defaults = () => ({ days: '', category: '', hasImages: false, tag: '', una
 const filters = ref(defaults())
 const draft = ref(defaults())
 const filtered = computed(() => Object.values(filters.value).some(Boolean))
-const params = computed(() => ({
+const constraints = computed<FeedFilters>(() => ({
   category: props.category || filters.value.category || undefined,
-  scope: props.scope,
-  q: props.q || undefined,
-  author: props.author,
-  tag: props.tag || filters.value.tag || undefined,
-  folder: props.folder || undefined,
   sort: filters.value.unanswered ? 'unanswered' : sort.value || undefined,
   hasImages: filters.value.hasImages || undefined,
   days: filters.value.days || undefined,
+}))
+watch(constraints, values => emit('filters', values))
+const params = computed(() => ({
+  ...constraints.value,
+  scope: props.scope,
+  q: props.q || undefined,
+  author: props.author,
+  topicPath: props.topicPath || undefined,
+  tag: props.tag || filters.value.tag || undefined,
+  folder: props.folder || undefined,
   page: page.value,
   limit: props.home && !store.prefs.compact ? 3 : 12,
 }))
@@ -56,7 +63,16 @@ const guide = computed(() =>
 )
 const rows = computed(() => data.value?.items.filter(p => p !== guide.value))
 watch(
-  () => [props.q, props.tag, props.folder, props.scope, props.author, props.category, store.prefs.compact],
+  () => [
+    props.q,
+    props.tag,
+    props.topicPath,
+    props.folder,
+    props.scope,
+    props.author,
+    props.category,
+    store.prefs.compact,
+  ],
   () => {
     page.value = 1
   },
@@ -85,9 +101,19 @@ function changePage(step: number) {
   top.value?.scrollIntoView({ block: 'start' })
 }
 function apply(reset = false) {
-  filters.value = reset ? defaults() : { ...draft.value }
+  const values = reset ? defaults() : { ...draft.value }
+  // Catalog pages keep the tag in the URL, including tags typed in this dialog.
+  if (props.tag !== undefined && values.tag) {
+    emit('tag', values.tag.replace(/^#/, '').trim())
+    values.tag = ''
+  }
+  filters.value = values
   filtering.value = false
   page.value = 1
+}
+function refreshPosts() {
+  emit('refresh')
+  refresh()
 }
 </script>
 <template>
@@ -129,7 +155,7 @@ function apply(reset = false) {
           :post="item"
           :compact="store.prefs.compact"
           :scope="scope"
-          @refresh="refresh()"
+          @refresh="refreshPosts"
         />
       </div>
       <div v-else-if="!guide" class="empty-state">

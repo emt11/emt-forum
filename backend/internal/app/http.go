@@ -181,6 +181,7 @@ func (a *App) Handler() http.Handler {
 	g.GET("/people", a.wrap(0, a.people))
 	g.GET("/categories", a.wrap(0, a.categories))
 	g.GET("/home", a.wrap(0, a.home))
+	g.GET("/catalog", a.wrap(0, a.catalog))
 	g.GET("/posts", a.wrap(0, a.posts))
 	g.GET("/posts/:id", a.wrap(0, a.post))
 	g.POST("/posts", a.wrap(1, a.save))

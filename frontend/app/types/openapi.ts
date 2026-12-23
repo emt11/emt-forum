@@ -611,6 +611,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 当前可见文章的分类和标签统计
+         * @description 按完整分类路径统计篇数，空路径表示未分类。选择标签时限定分类统计，选择分类时限定标签统计。可见范围与文章列表一致。
+         */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    scope?: string;
+                    category?: string;
+                    author?: number;
+                    /** @description 匹配此分类及所有子分类，如 计算机图形学/GAMES101 */
+                    topicPath?: string;
+                    tag?: string;
+                    sort?: string;
+                    folder?: string;
+                    days?: number;
+                    hasImages?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 分类与标签 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Catalog"];
+                    };
+                };
+                /** @description 操作失败 */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/posts": {
         parameters: {
             query?: never;
@@ -626,6 +686,8 @@ export interface paths {
                     scope?: string;
                     category?: string;
                     author?: number;
+                    /** @description 匹配此分类及所有子分类，如 计算机图形学/GAMES101 */
+                    topicPath?: string;
                     tag?: string;
                     sort?: string;
                     folder?: string;
@@ -1906,12 +1968,23 @@ export interface components {
             art?: number;
             play?: number;
         };
+        CatalogEntry: {
+            name: string;
+            /** Format: int64 */
+            count: number;
+        };
+        Catalog: {
+            paths: components["schemas"]["CatalogEntry"][];
+            tags: components["schemas"]["CatalogEntry"][];
+        };
         Document: {
             title: string;
             summary: string;
             content: string;
             category: string;
             folder: string;
+            /** @description 随文章可见的分类，以 / 分隔，最多三级，每级 1 至 40 字。更新时省略保留原值，空串清除。 */
+            topicPath?: string;
             tags: string[];
             /** @enum {string} */
             status: "public" | "draft" | "private" | "shared";
@@ -1925,6 +1998,8 @@ export interface components {
             content: string;
             category: string;
             folder: string;
+            /** @description 随文章可见的分类，以 / 分隔，最多三级，每级 1 至 40 字。更新时省略保留原值，空串清除。 */
+            topicPath?: string;
             tags: string[];
             /** @enum {string} */
             status: "public" | "draft" | "private" | "shared";
@@ -1940,6 +2015,8 @@ export interface components {
             content: string;
             category: string;
             folder: string;
+            /** @description 随文章可见的分类，以 / 分隔，最多三级，每级 1 至 40 字。更新时省略保留原值，空串清除。 */
+            topicPath?: string;
             tags: string[];
             /** @enum {string} */
             status: "public" | "draft" | "private" | "shared";

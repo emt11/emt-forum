@@ -304,6 +304,68 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /catalog:
+    get:
+      summary: 当前可见文章的分类和标签统计
+      description: 按完整分类路径统计篇数，空路径表示未分类。选择标签时限定分类统计，选择分类时限定标签统计。可见范围与文章列表一致。
+      security: []
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: scope
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: author
+          in: query
+          schema:
+            type: integer
+            format: int64
+        - name: topicPath
+          in: query
+          description: 匹配此分类及所有子分类，如 计算机图形学/GAMES101
+          schema:
+            type: string
+        - name: tag
+          in: query
+          schema:
+            type: string
+        - name: sort
+          in: query
+          schema:
+            type: string
+        - name: folder
+          in: query
+          schema:
+            type: string
+        - name: days
+          in: query
+          schema:
+            type: integer
+            format: int64
+        - name: hasImages
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 分类与标签
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Catalog'
+        default:
+          description: 操作失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /posts:
     get:
       summary: 搜索和筛选帖子，列表不加载正文
@@ -326,6 +388,11 @@ paths:
           schema:
             type: integer
             format: int64
+        - name: topicPath
+          in: query
+          description: 匹配此分类及所有子分类，如 计算机图形学/GAMES101
+          schema:
+            type: string
         - name: tag
           in: query
           schema:
@@ -1276,6 +1343,27 @@ components:
           type: number
         play:
           type: number
+    CatalogEntry:
+      type: object
+      required: [name, count]
+      properties:
+        name:
+          type: string
+        count:
+          type: integer
+          format: int64
+    Catalog:
+      type: object
+      required: [paths, tags]
+      properties:
+        paths:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogEntry'
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogEntry'
     Document:
       type: object
       required:
@@ -1298,6 +1386,9 @@ components:
           type: string
         folder:
           type: string
+        topicPath:
+          type: string
+          description: 随文章可见的分类，以 / 分隔，最多三级，每级 1 至 40 字。更新时省略保留原值，空串清除。
         tags:
           type: array
           items:
@@ -1341,6 +1432,9 @@ components:
           type: string
         folder:
           type: string
+        topicPath:
+          type: string
+          description: 随文章可见的分类，以 / 分隔，最多三级，每级 1 至 40 字。更新时省略保留原值，空串清除。
         tags:
           type: array
           items:
@@ -1402,6 +1496,9 @@ components:
           type: string
         folder:
           type: string
+        topicPath:
+          type: string
+          description: 随文章可见的分类，以 / 分隔，最多三级，每级 1 至 40 字。更新时省略保留原值，空串清除。
         tags:
           type: array
           items:

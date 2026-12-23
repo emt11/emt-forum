@@ -63,6 +63,7 @@ type Game struct {
 }
 
 type Document struct {
+	TopicPath   string   `json:"topicPath"`
 	Title       string   `json:"title"`
 	Category    string   `json:"category"`
 	Content     string   `json:"content"`

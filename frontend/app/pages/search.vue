@@ -3,13 +3,18 @@ import { Search } from '@lucide/vue'
 const route = useRoute()
 const term = computed(() => String(route.query.q || '').trim())
 const tag = computed(() => String(route.query.tag || '').trim())
-const store = useForumStore()
 const find = ref(term.value)
 watch(term, v => {
   find.value = v
 })
 function submit() {
-  if (find.value.trim()) navigateTo({ path: '/search', query: { q: find.value.trim() } })
+  const value = find.value.trim()
+  navigateTo({
+    path: '/search',
+    query: value.startsWith('#')
+      ? { tag: value.slice(1).trim() || undefined }
+      : { ...route.query, q: value || undefined },
+  })
 }
 useSeoMeta({ title: () => (tag.value ? '#' + tag.value : '搜索 · ' + term.value) })
 </script>
@@ -22,30 +27,17 @@ useSeoMeta({ title: () => (tag.value ? '#' + tag.value : '搜索 · ' + term.val
         class="control"
         type="search"
         maxlength="120"
-        placeholder="搜索帖子、笔记或用户"
+        placeholder="搜索帖子、笔记、用户或 #标签"
         aria-label="搜索内容"
       />
       <button type="submit" class="btn primary"><Search :size="16" />搜索</button>
     </form>
-    <h1 class="page-title">{{ tag ? '# ' + tag : '搜索结果' }}</h1>
-    <div class="results">
-      <PostFeed :q="term" :tag="tag" />
+    <h1 class="page-title">{{ term ? '搜索结果' : '分类与标签' }}</h1>
+    <div :class="{ results: term }">
+      <BrowsePosts :q="term" :inline="Boolean(term)" />
       <aside v-if="term" class="panel p-6">
         <h2 class="text-lg mb-5">相关用户</h2>
         <PersonList :q="term" compact />
-      </aside>
-      <aside v-else class="panel p-6">
-        <h2 class="text-lg mb-5">分区</h2>
-        <div class="flex flex-wrap gap-3">
-          <NuxtLink
-            v-for="c in store.categories"
-            :key="c.slug"
-            class="chip"
-            :data-color="c.color"
-            :to="'/categories/' + c.slug"
-            >{{ c.name }}</NuxtLink
-          >
-        </div>
       </aside>
     </div>
   </main>

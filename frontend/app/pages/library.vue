@@ -102,7 +102,7 @@ useSeoMeta({ title: () => current.value.name, robots: 'noindex' })
             <X :size="17" />
           </button>
         </form>
-        <PostFeed :key="scope" :scope="scope" :q="term" :folder="currentFolder" />
+        <BrowsePosts inline :key="scope" :scope="scope" :q="term" :folder="currentFolder" />
       </template>
       <MemberGate v-else :title="'登录后查看' + current.name" />
     </div>

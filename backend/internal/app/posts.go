@@ -81,7 +81,9 @@ func (a *App) home(c *gin.Context) (any, error) {
 	}
 	return res, nil
 }
-func (a *App) posts(c *gin.Context) (any, error) {
+
+// Keep the catalog and the feed on the same visibility and search rules.
+func (a *App) postQuery(c *gin.Context) (*gorm.DB, error) {
 	user := uid(c)
 	mode := c.Query("scope")
 	query := readable(a.DB.Model(&model.Post{}), current(c))
@@ -133,14 +135,10 @@ func (a *App) posts(c *gin.Context) (any, error) {
 		if long(q, 120) {
 			return nil, invalid("搜索内容太长")
 		}
-		query = query.Where("strpos(lower(posts.title || ' ' || posts.summary || ' ' || posts.content || ' ' || posts.tags::text || ' ' || coalesce(posts.game::text,'')),lower(?))>0 OR posts.author_id IN (SELECT id FROM users WHERE strpos(lower(username || ' ' || display_name),lower(?))>0)", q, q)
+		query = query.Where("strpos(lower(posts.title || ' ' || posts.topic_path || ' ' || posts.summary || ' ' || posts.content || ' ' || posts.tags::text || ' ' || coalesce(posts.game::text,'')),lower(?))>0 OR posts.author_id IN (SELECT id FROM users WHERE strpos(lower(username || ' ' || display_name),lower(?))>0)", q, q)
 	}
 	if cat := trim(c.Query("category")); cat != "" {
 		query = query.Where("posts.category=?", cat)
-	}
-	if t := trim(c.Query("tag")); t != "" {
-		v, _ := json.Marshal([]string{t})
-		query = query.Where("posts.tags @> ?::jsonb", string(v))
 	}
 	if au := c.Query("author"); au != "" {
 		query = query.Where("posts.author_id=?", number(au, 0, 2147483647))
@@ -157,6 +155,21 @@ func (a *App) posts(c *gin.Context) (any, error) {
 	if days := number(c.Query("days"), 0, 365); days > 0 {
 		query = query.Where("coalesce(posts.published_at,posts.created_at)>?", time.Now().AddDate(0, 0, -days))
 	}
+	return query, nil
+}
+
+func (a *App) posts(c *gin.Context) (any, error) {
+	user := uid(c)
+	query, err := a.postQuery(c)
+	if err != nil {
+		return nil, err
+	}
+	path, err := normalizeTopicPath(c.Query("topicPath"))
+	if err != nil {
+		return nil, err
+	}
+	query = filterTopic(query, path)
+	query = filterTag(query, trim(c.Query("tag")))
 	var count int64
 	if err := query.Count(&count).Error; err != nil {
 		return nil, err
@@ -172,8 +185,8 @@ func (a *App) posts(c *gin.Context) (any, error) {
 		query = query.Order("posts.pinned DESC, posts.published_at DESC NULLS LAST")
 	}
 	posts := []model.Post{}
-	const fields = "posts.id,posts.author_id,posts.category,posts.title,posts.summary,posts.tags,posts.status,posts.folder,posts.attachments,posts.game,posts.revision,posts.featured,posts.pinned,posts.published_at,posts.created_at,posts.updated_at,posts.views, "
-	err := query.Select(fields+postMetrics, user, user, user).Preload("Author").Order("posts.id DESC").Offset((page - 1) * limit).Limit(limit).Find(&posts).Error
+	const fields = "posts.id,posts.author_id,posts.category,posts.topic_path,posts.title,posts.summary,posts.tags,posts.status,posts.folder,posts.attachments,posts.game,posts.revision,posts.featured,posts.pinned,posts.published_at,posts.created_at,posts.updated_at,posts.views, "
+	err = query.Select(fields+postMetrics, user, user, user).Preload("Author").Order("posts.id DESC").Offset((page - 1) * limit).Limit(limit).Find(&posts).Error
 	if err != nil {
 		return nil, err
 	}
@@ -239,6 +252,11 @@ func (a *App) validateDoc(c *gin.Context, d *model.Document) error {
 	d.Title = trim(d.Title)
 	d.Summary = trim(d.Summary)
 	d.Folder = trim(d.Folder)
+	path, err := normalizeTopicPath(d.TopicPath)
+	if err != nil {
+		return err
+	}
+	d.TopicPath = path
 	if d.Title == "" && d.Status == "draft" {
 		d.Title = "未命名草稿"
 	}
@@ -306,7 +324,9 @@ func (a *App) validateDoc(c *gin.Context, d *model.Document) error {
 func (a *App) save(c *gin.Context) (any, error) {
 	var in struct {
 		model.Document
-		Revision int `json:"revision"`
+		// Older editors omit topicPath. Only an explicit empty string clears it.
+		TopicPath *string `json:"topicPath"`
+		Revision  int     `json:"revision"`
 	}
 	if err := bind(c, &in); err != nil {
 		return nil, err
@@ -316,6 +336,9 @@ func (a *App) save(c *gin.Context) (any, error) {
 		return nil, e
 	}
 	d := in.Document
+	if in.TopicPath != nil {
+		d.TopicPath = *in.TopicPath
+	}
 	if e := a.validateDoc(c, &d); e != nil {
 		return nil, e
 	}
@@ -331,6 +354,9 @@ func (a *App) save(c *gin.Context) (any, error) {
 			}
 			if p.Revision != in.Revision {
 				return fail(409, "已有更新的版本。请先下载当前内容，再刷新核对。")
+			}
+			if in.TopicPath == nil {
+				d.TopicPath = p.TopicPath
 			}
 			p.Revision++
 		} else {
@@ -351,7 +377,7 @@ func (a *App) save(c *gin.Context) (any, error) {
 				return err
 			}
 		} else {
-			if err := tx.Select("Title", "Summary", "Category", "Content", "Tags", "Status", "Folder", "Readers", "Game", "Attachments", "Revision", "PublishedAt", "Featured", "Pinned", "UpdatedAt").Updates(&p).Error; err != nil {
+			if err := tx.Select("Title", "Summary", "Category", "TopicPath", "Content", "Tags", "Status", "Folder", "Readers", "Game", "Attachments", "Revision", "PublishedAt", "Featured", "Pinned", "UpdatedAt").Updates(&p).Error; err != nil {
 				return err
 			}
 		}

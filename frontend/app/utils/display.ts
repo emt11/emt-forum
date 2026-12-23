@@ -1,3 +1,4 @@
+import { fitRail, readerWidth } from './navigation'
 import type { Doc, Preferences } from '~/types/forum'
 
 export function errorText(err: unknown): string {
@@ -31,6 +32,7 @@ export const emptyDoc = (): Doc => ({
   summary: '',
   status: 'draft',
   folder: '',
+  topicPath: '',
   category: 'notes',
   tags: [],
   readers: [],
@@ -50,6 +52,7 @@ export const initialPreferences = (): Preferences => ({
   compact: false,
   paper: 'auto',
   fontSize: 18,
+  tocWidth: readerWidth.initial,
 })
 export function preferences(source?: Record<string, unknown>): Preferences {
   const p = initialPreferences()
@@ -68,6 +71,7 @@ export function preferences(source?: Record<string, unknown>): Preferences {
   p.brightness = Math.max(30, Math.min(100, p.brightness))
   p.blur = Math.max(0, Math.min(20, p.blur))
   p.fontSize = Math.max(14, Math.min(26, p.fontSize))
+  p.tocWidth = fitRail(p.tocWidth)
   return p
 }
 export const scenes = [

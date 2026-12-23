@@ -25,6 +25,8 @@ import (
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 	"golang.org/x/image/webp"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 var formats = map[string]string{"image/jpeg": ".jpg", "image/gif": ".gif", "image/webp": ".webp", "image/png": ".png", "video/webm": ".webm", "video/mp4": ".mp4"}
@@ -188,9 +190,13 @@ func (a *App) media(c *gin.Context) (any, error) {
 	return nil, nil
 }
 func (a *App) deleteStored(c *gin.Context, id string) error {
-	if e := a.DB.Delete(&model.Media{}, "id=? AND owner_id=?", id, uid(c)).Error; e != nil {
-		return e
+	result := a.DB.Delete(&model.Media{}, "id=? AND owner_id=?", id, uid(c))
+	if result.Error != nil || result.RowsAffected == 0 {
+		return result.Error
 	}
+	return a.removeObjects(c, id)
+}
+func (a *App) removeObjects(c *gin.Context, id string) error {
 	for _, s := range []string{"", ".webp", ".mp4"} {
 		if e := a.Files.Remove(c.Request.Context(), id+s); e != nil {
 			return e
@@ -203,23 +209,31 @@ func (a *App) deleteMedia(c *gin.Context) (any, error) {
 	if _, e := uuid.Parse(id); e != nil {
 		return nil, missing()
 	}
-	var m model.Media
-	if e := a.DB.First(&m, "id=? AND owner_id=?", id, uid(c)).Error; e != nil {
-		return nil, e
-	}
-	var used bool
-	e := a.DB.Raw(`SELECT EXISTS(SELECT FROM posts WHERE deleted_at IS NULL AND attachments @> ?::jsonb)
+	// Writers hold a share lock on each referenced file. Do not remove a file
+	// between validating an article and committing its reference list.
+	err := a.DB.Transaction(func(tx *gorm.DB) error {
+		var m model.Media
+		if e := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&m, "id=? AND owner_id=?", id, uid(c)).Error; e != nil {
+			return e
+		}
+		var used bool
+		e := tx.Raw(`SELECT EXISTS(SELECT FROM posts WHERE deleted_at IS NULL AND attachments @> ?::jsonb)
  OR EXISTS(SELECT FROM revisions r JOIN posts p ON p.id=r.post_id WHERE p.deleted_at IS NULL AND r.snapshot->'attachments' @> ?::jsonb)
  OR EXISTS(SELECT FROM comments WHERE image=?)`, refFilter(id), refFilter(id), id).Scan(&used).Error
-	if e != nil {
-		return nil, e
+		if e != nil {
+			return e
+		}
+		if used {
+			return fail(409, "图片仍被文章、历史版本或评论引用")
+		}
+		return tx.Delete(&m).Error
+	})
+	if err != nil {
+		return nil, err
 	}
-	if used {
-		return nil, fail(409, "图片仍被文章、历史版本或评论引用")
-	}
-	return nil, a.deleteStored(c, id)
+	return nil, a.removeObjects(c, id)
 }
-func (a *App) verifyRefs(user int64, d *model.Document) error {
+func verifyRefs(db *gorm.DB, user int64, d *model.Document) error {
 	if len(d.Attachments) > bundle.MaxFiles {
 		return invalid("每篇文档最多 100 张图片")
 	}
@@ -240,7 +254,7 @@ func (a *App) verifyRefs(user int64, d *model.Document) error {
 		return nil
 	}
 	var rows []model.Media
-	if err := a.DB.Where("id IN ? AND owner_id=? AND kind='image'", ids, user).Find(&rows).Error; err != nil {
+	if err := db.Where("id IN ? AND owner_id=? AND kind='image'", ids, user).Order("id").Find(&rows).Error; err != nil {
 		return err
 	}
 	index := map[string]model.Media{}
@@ -346,7 +360,7 @@ func (a *App) export(c *gin.Context) (any, error) {
 	if e := bind(c, &d); e != nil {
 		return nil, e
 	}
-	if e := a.verifyRefs(uid(c), &d); e != nil {
+	if e := verifyRefs(a.DB, uid(c), &d); e != nil {
 		return nil, e
 	}
 	return nil, a.stream(c, d)

@@ -59,7 +59,10 @@ export const useForumStore = defineStore('forum', () => {
     try {
       const me = await api<Models['Me']>('/me')
       if (me.user?.id === user.value?.id) unread.value = me.unread
-      else if (!me.user) {
+      else if (me.user && user.value) {
+        // Let the editor back up unsent changes under their original owner first.
+        window.location.reload()
+      } else if (!me.user) {
         user.value = null
         unread.value = 0
         notify('登录已过期，请重新登录')

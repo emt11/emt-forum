@@ -8,6 +8,7 @@ x-backend: &backend
   environment:
     DATABASE_URL: postgres://emt:${POSTGRES_PASSWORD:?run ./scripts/up.sh first}@db:5432/emt?sslmode=disable
     LISTEN_ADDR: :8080
+    BEHIND_GATEWAY: "true"
     REDIS_ADDR: cache:6379
     ASSET_DIR: /app/art
     UPLOAD_DIR: /data
@@ -74,12 +75,21 @@ services:
     restart: unless-stopped
     depends_on:
       api: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/plane.svg').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      start_interval: 1s
+      start_period: 15s
+      timeout: 3s
+      retries: 8
   gateway:
     image: caddy:2-alpine
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-:80}
     restart: unless-stopped
-    depends_on: [web, api]
+    depends_on:
+      web: {condition: service_healthy}
+      api: {condition: service_healthy}
     ports:
       - "${BIND_ADDR:-127.0.0.1}:${HTTP_PORT:-3188}:80"
       - "${BIND_ADDR:-127.0.0.1}:${HTTPS_PORT:-3443}:443"

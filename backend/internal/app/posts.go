@@ -301,7 +301,7 @@ func (a *App) validateDoc(c *gin.Context, d *model.Document) error {
 			}
 		}
 	}
-	return a.verifyRefs(uid(c), d)
+	return nil
 }
 func (a *App) save(c *gin.Context) (any, error) {
 	var in struct {
@@ -322,6 +322,9 @@ func (a *App) save(c *gin.Context) (any, error) {
 	var p model.Post
 	now := time.Now()
 	e := a.DB.Transaction(func(tx *gorm.DB) error {
+		if err := verifyRefs(tx.Clauses(clause.Locking{Strength: "SHARE"}), user, &d); err != nil {
+			return err
+		}
 		if c.Request.Method == "PUT" {
 			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id=? AND author_id=? AND deleted_at IS NULL", idParam(c), user).First(&p).Error; err != nil {
 				return err

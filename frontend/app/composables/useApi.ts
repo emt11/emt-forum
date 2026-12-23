@@ -10,8 +10,14 @@ interface Options {
 export function useApi() {
   const baseURL = import.meta.server ? useRuntimeConfig().apiInternal + '/api' : '/api'
   const headers = import.meta.server ? useRequestHeaders(['cookie', 'user-agent']) : undefined
-  const api = <T = { ok: boolean }>(path: string, options: Options = {}): Promise<T> =>
-    $fetch<T>(path, { baseURL, headers, retry: 0, ...options }) as Promise<T>
+  const pinia = usePinia()
+  const api = <T = { ok: boolean }>(path: string, options: Options = {}): Promise<T> => {
+    // A second tab can replace the session cookie while this tab is still editing.
+    const actor: number | undefined = options.method && options.method !== 'GET'
+      ? useForumStore(pinia).user?.id : undefined
+    const requestHeaders = actor ? { ...headers, 'X-EMT-Account': String(actor) } : headers
+    return $fetch<T>(path, { baseURL, headers: requestHeaders, retry: 0, ...options }) as Promise<T>
+  }
   const upload = async (file: File, kind = 'image') => {
     const body = new FormData()
     body.append('file', file)

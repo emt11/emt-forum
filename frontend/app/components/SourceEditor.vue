@@ -15,8 +15,8 @@ const root = ref<HTMLElement>()
 let view: EditorView | undefined
 let syncUntil = 0
 const ink = HighlightStyle.define([
-  { tag:t.heading, fontWeight:'700', fontSize:'1.08em', color:'var(--accent-ink)' },
-  { tag:[t.processingInstruction,t.link,t.list,t.heading1,t.heading2,t.heading3], color:'var(--accent-ink)' },
+  { tag:[t.heading,t.heading1,t.heading2,t.heading3,t.heading4], fontWeight:'700', fontSize:'1.08em', color:'var(--accent-ink)' },
+  { tag:[t.processingInstruction,t.link], color:'var(--accent-ink)' },
   { tag:[t.url], color:'var(--success)' },
   { tag:[t.monospace], color:'var(--purple)' },
   { tag:[t.quote,t.comment], color:'var(--mute)' },
@@ -124,8 +124,8 @@ defineExpose({ format,insertImage,scrollTo })
 [data-theme=dark] .source { --purple:#d8a2e7 }
 .source :deep(.cm-editor) { height:100%; outline:none; color:var(--txt) }
 .source :deep(.cm-scroller) { overflow:auto; font:400 16.6px/35px var(--mono),var(--sans); scrollbar-width:thin }
-.source :deep(.cm-content) { padding:26px 0 54px; caret-color:var(--prime) }
-.source :deep(.cm-line) { padding-left:25px; padding-right:20px }
+.source :deep(.cm-content) { padding:28px 0 54px; caret-color:var(--prime) }
+.source :deep(.cm-line) { padding-left:24px; padding-right:20px }
 .source :deep(.cm-gutters) { border-right:none; color:var(--muter); background:var(--paper); font:400 14.2px/35px var(--mono) }
 .source :deep(.cm-lineNumbers .cm-gutterElement) { min-width:56px; padding-right:6px }
 .source :deep(.cm-activeLine),.source :deep(.cm-activeLineGutter) { background:var(--pale); color:var(--accent-ink) }

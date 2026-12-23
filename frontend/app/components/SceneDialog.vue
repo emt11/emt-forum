@@ -165,7 +165,7 @@ async function remove(file: Media) {
   background:#111d2fd9; border:1px solid #ffffff48; border-radius:28px; font-weight:500 }
 .carousel span { width:119px; padding-left:18px; border-left:1px solid #ffffff42; line-height:20px; margin-left:8px }
 .carousel button { width:34px; height:38px; display:grid; place-items:center }
-.choices { position:absolute; right:3vw; width:min(530px,54vw); top:calc(var(--hdr) + clamp(18px,3.58vh,38px));
+.choices { overscroll-behavior:contain; position:absolute; right:3vw; width:min(530px,54vw); top:calc(var(--hdr) + clamp(18px,3.58vh,38px));
   max-height:calc(100dvh - var(--hdr) - clamp(36px,7.25vh,77px)); overflow:auto; padding:29px 31px 25px;
   background:color-mix(in srgb, var(--nav) 98%,transparent); border:1px solid color-mix(in srgb,var(--axis) 86%,transparent); border-radius:17px;
   box-shadow:0 12px 36px #060c2324; scrollbar-width:thin }
@@ -203,9 +203,29 @@ footer { display:flex; gap:14px; align-items:center }
 footer button { font-size:15px }
 footer .btn { min-height:42px; padding:0 25px }
 footer .primary { min-width:119px }
-@media(max-width:1060px) { .choices { width:min(530px,67vw); padding:22px } .carousel{ left:17px } }
+/* Keep Apply and Cancel within reach on shorter screens and long upload lists. */
+@media(max-height:1020px),(max-width:1060px) {
+  .choices { padding-bottom:0 }
+  footer { position:sticky; z-index:2; background:var(--nav); bottom:0; padding:14px 0 18px; border-top:1px solid var(--axis) }
+  hr.last { margin:10px 0 0; border:0 }
+}
+@media(min-width:741px) and (max-height:965px) {
+  .choices { padding:20px 25px 0; top:calc(var(--hdr) + 18px); max-height:calc(100dvh - var(--hdr) - 36px) }
+  .tabs { margin-top:8px }
+  .tabs button { min-height:46px }
+  .presets { padding:18px 0 19px }
+  .choice img,.pending { margin-bottom:6px; max-height:clamp(65px,10dvh,96px) }
+  .mini { bottom:36px }
+  .upload-zone { min-height:clamp(70px,9dvh,82px) }
+  hr { margin:18px 0 7px }
+  hr.tight { margin:6px 0 }
+  .line, .line.theme { min-height:clamp(44px,5.8dvh,56px) }
+  h2 { font-size:21px }
+  footer .btn { min-height:38px }
+}
+@media(max-width:1060px) { .choices { width:min(530px,67vw); padding:22px 22px 0 } .carousel{ left:17px } }
 @media(max-width:740px) {
-  .choices { border-radius:19px 19px 0 0; inset:auto 0 0; width:100%; max-height:70dvh; padding:18px 20px calc(22px + env(safe-area-inset-bottom)) }
+  .choices { border-radius:19px 19px 0 0; inset:auto 0 0; width:100%; max-height:70dvh; padding:18px 20px 0 }
   .carousel { height:35px; bottom:calc(70dvh + 12px); font-size:13px }
   .carousel span { width:94px; padding-left:12px }
   .carousel button { width:28px }
@@ -220,7 +240,7 @@ footer .primary { min-width:119px }
   .choice { font-size:13px }
   .choice img { margin-bottom:6px }
   .mini { bottom:31px; left:4px }
-  footer { gap:8px }
+  footer { gap:8px; padding:13px 0 calc(13px + env(safe-area-inset-bottom)) }
   footer button { font-size:14px }
   footer .btn { padding:0 12px }
   footer .primary { min-width:0 }

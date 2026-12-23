@@ -48,7 +48,8 @@ const stamp = computed(() => props.post.status !== 'public' ? props.post.updated
 .hang { text-indent:-.42em }
 .hang a { padding-left:.42em; margin-left:-.42em }
 .summary { grid-area:desc; font-size:15.6px; color:var(--mute); align-self:center; margin-top:-4px }
-.actions { grid-area:actions; margin-top:1px }
+.actions { grid-area:actions; margin-top:2px }
+@media(min-width:741px) { .entry:not(.compact) { padding-top:3px } .entry:not(.compact) .thumb { margin-top:-3px } }
 .game-line { font-size:14px; color:var(--prime); padding-bottom:8px }
 .thumb { display:block; grid-area:pic; align-self:center; height:126px; border-radius:8px; overflow:hidden; background:var(--soft) }
 .thumb img { width:100%; height:100%; object-fit:cover; transition:transform .3s ease }
@@ -66,7 +67,7 @@ const stamp = computed(() => props.post.status !== 'public' ? props.post.updated
   .entry.illustrated { grid-template-columns:minmax(0,1fr) 35.7%; grid-template-areas:"meta meta" "title pic" "actions actions" }
   .summary { display:none }
   .entry-title { font-size:17px; line-height:1.56; align-self:center; margin-top:-4px }
-  .entry-title a { -webkit-line-clamp:3 }
+  .entry-title a { -webkit-line-clamp:3; text-wrap:balance }
   .illustrated :deep(.seg-break) { display:block }
   .illustrated :deep(.seg-vertical) { display:none }
   .byline { font-size:13.5px; gap:11px }

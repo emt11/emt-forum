@@ -12,7 +12,6 @@ import (
 	"net/url"
 	"path"
 	"regexp"
-	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -56,10 +55,12 @@ func References(md string) []string {
 	source := []byte(md)
 	tree := goldmark.DefaultParser().Parse(text.NewReader(source))
 	refs := []string{}
+	seen := make(map[string]bool)
 	_ = ast.Walk(tree, func(n ast.Node, enter bool) (ast.WalkStatus, error) {
 		if img, ok := n.(*ast.Image); ok && enter {
 			p := LinkPath(string(img.Destination))
-			if p != "" && !slices.Contains(refs, p) {
+			if p != "" && !seen[p] {
+				seen[p] = true
 				refs = append(refs, p)
 			}
 		}
@@ -176,18 +177,16 @@ func Parse(files []File) (Input, error) {
 	// Browsers send individually selected files without their parent folder.
 	// Only restore a basename automatically if its destination is unambiguous.
 	refs := References(note.Content)
+	basenames := make(map[string]int, len(refs))
+	for _, link := range refs {
+		basenames[path.Base(link)]++
+	}
 	for _, link := range refs {
 		base := path.Base(link)
 		if !Safe(link) || base == link || filesByPath[link] != nil || filesByPath[base] == nil {
 			continue
 		}
-		count := 0
-		for _, s := range refs {
-			if path.Base(s) == base {
-				count++
-			}
-		}
-		if count == 1 {
+		if basenames[base] == 1 {
 			filesByPath[link] = filesByPath[base]
 			delete(filesByPath, base)
 		}

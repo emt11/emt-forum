@@ -1,4 +1,4 @@
-import type { Doc, Post, Models, Media, Attachment } from '~/types/forum'
+import type { Doc, Post, Models, Media } from '~/types/forum'
 import { toDoc, tutorial, artURL, emptyBuffer } from '~/utils/writing'
 
 interface Backup { doc:Doc, revision:number, updated:number }
@@ -37,6 +37,7 @@ export function useWriter() {
   let serial=0
   let assigning=false
   let closed=false
+  let leaving=false
   let materializing: Promise<Media> | undefined
 
   function backup() {
@@ -98,8 +99,13 @@ export function useWriter() {
     localSaved.value=false
     if (!conflict.value) error.value=''
     clearTimeout(bufferTimer)
-    if (!postId.value && emptyBuffer(doc.value)) discard(storageKey.value)
-    else bufferTimer=setTimeout(backup,220)
+    if (!postId.value && emptyBuffer(doc.value)) {
+      discard(storageKey.value)
+      clearTimeout(timer)
+      dirty.value=false
+      return
+    }
+    bufferTimer=setTimeout(backup,220)
     schedule()
   },{deep:true,flush:'sync'})
   watch(() => store.user?.id,(userId)=>{
@@ -139,7 +145,11 @@ export function useWriter() {
   async function persist(status?:Doc['status']) {
     if (!ready.value || cached.value || conflict.value) return
     if (!status && (!dirty.value || original.value!=='draft' || (!postId.value && emptyBuffer(doc.value)))) return
-    if (!store.user || store.user.id!==owner.value) { backup();return }
+    if (!store.user || store.user.id!==owner.value) {
+      backup()
+      error.value='登录账号已变更，请重新登录或下载当前内容'
+      return
+    }
     saving.value=true
     error.value=''
     try {
@@ -161,7 +171,7 @@ export function useWriter() {
         localSaved.value=false
         dirty.value=false
       } else { backup();schedule() }
-      if (isNew && !closed && !status) await navigateTo({ path:'/editor',query:{id:p.id} },{replace:true})
+      if (isNew && !closed && !leaving && !status) await navigateTo({ path:'/editor',query:{id:p.id} },{replace:true})
       return p
     } catch (err) {
       error.value=errorText(err)
@@ -232,9 +242,15 @@ export function useWriter() {
     window.addEventListener('pagehide',backup)
   })
   onBeforeRouteLeave(async () => {
+    // A first draft can acquire its id while the router is already navigating away.
+    // Avoid replacing the intended destination with the editor's new URL.
+    leaving=true
     backup()
     if (dirty.value && owner.value && original.value==='draft' && !conflict.value) await save()
-    if (dirty.value && !localSaved.value && !confirm('更改尚未保存，确定离开编辑器？')) return false
+    if (dirty.value && !localSaved.value && !confirm('更改尚未保存，确定离开编辑器？')) {
+      leaving=false
+      return false
+    }
   })
   onBeforeUnmount(()=>{
     closed=true

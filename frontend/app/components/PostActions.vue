@@ -47,6 +47,7 @@ function share() { store.copy(location.origin+'/post/'+props.post.id, '链接已
 .post-actions :deep(.more) { margin-left:-7px }
 .post-actions.reading { gap:36px; height:34px }
 .reading .action { min-width:0!important; color:var(--mute) }
+@media(min-width:741px) { .reading .action:not(:last-child) { width:46px } }
 .reading .action:hover,.reading .action.is-on { color:var(--reading-accent) }
 @media(max-width:740px) {
   .post-actions .action { min-width:62px }

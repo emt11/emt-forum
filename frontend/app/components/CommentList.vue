@@ -83,7 +83,7 @@ async function remove(r:Reply) {
 time { font-weight:400; color:var(--mute); font-size:13px; margin-left:auto; white-space:nowrap }
 .badge { color:var(--reading-accent); background:var(--spoiler); border-radius:4px; padding:1px 7px; font-size:12.5px; white-space:nowrap }
 .thread .who a { gap:10px }
-.thread .comment-body { max-width:15em }
+.thread .comment-body { max-width:14em }
 .full .thread .comment-body { max-width:none }
 .comment-body { font-size:15.8px; line-height:28px; margin-top:14px; overflow-wrap:anywhere; white-space:pre-wrap }
 .react { display:flex; gap:28px; min-height:23px; margin-top:12px; align-items:center; color:var(--mute); font-size:13.6px }

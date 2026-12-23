@@ -103,6 +103,11 @@ func (a *App) wrap(access int, fn endpoint) gin.HandlerFunc {
 		if access > 0 && current(c) == nil {
 			err = fail(401, "请先登录")
 		}
+		// This optional precondition guards against a session change in a second tab.
+		// Authorization always comes from the server-side session.
+		if expected := c.GetHeader("X-EMT-Account"); err == nil && expected != "" && expected != strconv.FormatInt(uid(c), 10) {
+			err = fail(412, "账号已切换，请刷新后再试")
+		}
 		if err == nil && access == 2 && !admin(c) {
 			err = forbidden()
 		}
@@ -142,6 +147,11 @@ func (a *App) Handler() http.Handler {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
 	_ = r.SetTrustedProxies(nil)
+	if a.Config.Gateway {
+		// The internal Caddy route overwrites this header with the direct peer.
+		// In standalone mode forwarded headers are never used for rate limits.
+		r.TrustedPlatform = "X-Real-IP"
+	}
 	r.Use(gin.CustomRecovery(func(c *gin.Context, _ any) { c.AbortWithStatusJSON(500, gin.H{"error": "服务暂时不可用"}) }))
 	g := r.Group("/api")
 	g.Use(func(c *gin.Context) {
